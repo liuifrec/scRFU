@@ -72,6 +72,29 @@ def main():
                 env=env,
                 check=True,
             )
+            shutil.copy2(
+                root / "examples/plot_saved_assignments.py", outside / "plot_saved_assignments.py"
+            )
+            subprocess.run(
+                [
+                    str(python),
+                    "plot_saved_assignments.py",
+                    "--input",
+                    "synthetic/assigned_receptors.tsv",
+                    "--assignment-manifest",
+                    "synthetic/run_manifest.json",
+                    "--outdir",
+                    "saved-views",
+                    "--sample-order",
+                    "0",
+                    "1",
+                    "--donor",
+                    "d1",
+                ],
+                cwd=outside,
+                env=env,
+                check=True,
+            )
             subprocess.run(
                 [
                     str(python),
@@ -84,7 +107,7 @@ def main():
             )
             subprocess.run([str(python), "-m", "pip", "check"], check=True, env=env)
             print(
-                f"PASS: {artifact.name}: core-only then plotting-extra gallery outside checkout",
+                f"PASS: {artifact.name}: core-only then plotting-extra gallery and saved-assignment example outside checkout",
                 flush=True,
             )
 

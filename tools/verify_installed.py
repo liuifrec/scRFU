@@ -52,6 +52,17 @@ def main():
         )
         result = scrfu.tl.prepare_rfu_membership(simple)
         assert len(result.edges) == 1
+        longitudinal = pd.concat([simple, simple.assign(cell_id="another_invented_cell")])
+        longitudinal["sample"] = ["before", "after"]
+        longitudinal["reference_identity"] = ["reference_A", "reference_B"]
+        try:
+            scrfu.tl.prepare_rfu_longitudinal_presence(
+                longitudinal, sample_col="sample", sample_order=["before", "after"]
+            )
+        except ValueError as exc:
+            assert "incompatible reference identities" in str(exc)
+        else:
+            raise AssertionError("Mixed-reference RFU labels must not imply shared presence")
         assert "matplotlib" not in sys.modules
         try:
             scrfu.pl.rfu_membership_network(result)

@@ -286,3 +286,26 @@ def test_alluvial_zero_detection_and_unit_mismatch(vdj_rows):
         scrfu.pl.rfu_longitudinal_presence(result, donor="invented_donor_a", style="alluvial")
     with pytest.raises(ValueError, match="unit disagrees"):
         scrfu.pl.rfu_longitudinal_presence(result, unit="read")
+
+
+@pytest.mark.parametrize("prepared", [False, True])
+def test_longitudinal_plot_delegates_reference_validation(vdj_rows, prepared):
+    vdj_rows["reference_identity"] = vdj_rows.visit.map(
+        {"before": "reference_A", "after": "reference_B"}
+    )
+    data = scrfu.tl.prepare_receptor_plot_data(vdj_rows) if prepared else vdj_rows
+    kwargs = dict(
+        sample_col="visit",
+        sample_order=["before", "after"],
+        donor_col="donor",
+        donor="invented_donor_a",
+    )
+    with pytest.raises(ValueError, match="incompatible reference identities"):
+        scrfu.pl.rfu_longitudinal_presence(data, **kwargs)
+    fig, ax = plt.subplots()
+    assert (
+        scrfu.pl.rfu_longitudinal_presence(
+            data, identity_cols=["reference_identity", "rfu_label"], ax=ax, **kwargs
+        )
+        is ax
+    )

@@ -1,11 +1,22 @@
 # Versioning and release policy
 
-The software version is `0.4.1`, finalized from the verified `0.4.1rc1` integration. See
+The published software release is `v0.4.1`; current development is
+`0.5.0.dev0`, not a final `0.5.0` release. See
 [current status](current_status.md) and the
 [manual release procedure](release_notes_0.4.1.md). Runtime, CITATION.cff,
 wheel and sdist metadata must agree. Historical tags remain unchanged. A source
 version change does not create a tag, package upload, hosted documentation,
 GitHub Release, archive or DOI.
+
+Use the [release's CITATION.cff](https://github.com/liuifrec/scRFU/blob/v0.4.1/CITATION.cff)
+when citing v0.4.1. Development users should record the installed runtime version,
+the exact commit of the source they installed, distribution/environment hashes
+where available, and the separately supplied RFU reference provenance. For a
+source installation, record `git rev-parse HEAD` before installation and
+`python -c 'import scrfu; print(scrfu.__version__, scrfu.__file__)'` afterwards.
+Do not infer the installed commit from a different checkout or identify every
+`0.5.0.dev0` build as the same source. If the installed distribution does not
+retain its commit, report it as unknown rather than inventing one.
 
 ## Historical 0.4.0 preparation policy
 

@@ -1,5 +1,37 @@
 # Examples
 
+Use the [complete development clone/checkout/install instructions](../docs/visualization.md)
+before commands below that assume a checkout. Run source scripts from the reviewed
+checkout with its environment active; the released v0.4.1 lacks the new V(D)J APIs.
+Unpublished local changes must be installed from their reviewed local source,
+not from an unpushed remote ref.
+
+## Synthetic V(D)J gallery
+
+`vdj_plotting.py` creates invented cells, coordinates and mock assignments, then
+composes all five plotting APIs on supplied Axes:
+
+```bash
+python examples/vdj_plotting.py --outdir /tmp/scrfu-synthetic-gallery
+```
+
+It explicitly saves PDF/SVG/PNG. The gallery is shown in the repository README;
+it contains no biological data or inferred RFU assignments.
+
+## Saved assignments to figures
+
+`plot_saved_assignments.py` reads saved tutorial assignments, selects the explicit
+chain and saved qualification flags, then exports three composable views with
+complete counts, denominators, exclusions, reference audits and a hashed manifest.
+It never invokes RFU assignment. Follow the complete
+[outside-checkout execution route](../docs/saved_assignment_plots.md), including
+the distinction between mock assignments and external-backend provenance.
+
+The existing `scirpy_public_smoke.py` is the next optional real-data walkthrough.
+Its [requirements, public source/access links, command and expected outputs](../docs/saved_assignment_plots.md#next-optional-real-data-walkthrough)
+are documented separately; it requires external RFU assets and performs real
+assignment, unlike the saved-assignment consumer.
+
 ## End-to-end public tutorial
 
 `tutorial_end_to_end.py` uses the small synthetic fixtures shipped with scRFU

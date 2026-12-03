@@ -8,10 +8,10 @@ summaries support repeated-measures comparisons without imputing missing visits.
 User-supplied RFU-QTL, eQTL, caQTL and GWAS tables provide descriptive evidence
 integration; shared variants do not establish colocalization or causality.
 
-The published software version is **0.4.1**; this checkout is **0.5.0.dev0 (unreleased)**. Its version-tag installation route is shown
-below; the tag is published with the verified GitHub Release. During release
-preparation, install the local source with `python -m pip install /path/to/scRFU`.
-With Git installed, the version-tag command is:
+The published software version is **0.4.1**; this checkout is
+**0.5.0.dev0 (unreleased)**. The five V(D)J plotting APIs below are development
+features and are not present in v0.4.1. With Python 3.10+ and Git installed,
+install the published release in a separate environment:
 
 ```bash
 python -m venv /tmp/scrfu-env
@@ -48,7 +48,12 @@ Standard RFUs here are TRB-specific. BCR preprocessing is experimental and does
 not assign TCR RFUs to BCRs. Reference coverage, negative results and unresolved
 reference identities must remain visible in interpretation.
 
-Cite scRFU using [CITATION.cff](CITATION.cff), and cite the upstream method:
+For v0.4.1, use its version-specific
+[CITATION.cff](https://github.com/liuifrec/scRFU/blob/v0.4.1/CITATION.cff).
+Development users should use this checkout's [CITATION.cff](CITATION.cff) and
+record both `scrfu.__version__` and the exact source commit (`git rev-parse HEAD`)
+they installed, plus their environment and RFU reference provenance. A development
+version string alone does not identify a particular commit. Also cite the upstream method:
 Hu J, Pan M, Reid B, Tworoger S, Li B. *Quantifiable blood TCR repertoire
 components associate with immune aging*. Nature Communications 15, 8171 (2024).
 [doi:10.1038/s41467-024-52522-z](https://doi.org/10.1038/s41467-024-52522-z).
@@ -60,7 +65,21 @@ covers scRFU-owned code and synthetic fixtures; see the
 
 ### V(D)J visualization (unreleased development)
 
-Install this development checkout with `python -m pip install '.[plotting]'`.
+Start from a new development checkout and environment (public `main` is mutable):
+
+```bash
+git clone https://github.com/liuifrec/scRFU.git scRFU-dev
+cd scRFU-dev
+git checkout main
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install '.[plotting]'
+git rev-parse HEAD
+python -c 'import scrfu; print(scrfu.__version__, scrfu.__file__)'
+```
+
+For a reviewed local change, install that checkout instead; an unpushed commit
+is not remotely installable. On Windows activate `.venv\Scripts\Activate.ps1`.
 Plot saved embeddings, literal V/J usage, CDR3 lengths, observed receptor–RFU
 membership and ordered identity presence without running RFU assignment.
 
@@ -84,3 +103,12 @@ complete denominators have explicit policies in the
 ```bash
 python examples/vdj_plotting.py --outdir /tmp/scrfu-synthetic-gallery
 ```
+
+![Entirely synthetic V(D)J gallery: invented coordinates, V/J usage, CDR3 lengths, identity–RFU membership and ordered presence.](docs/images/synthetic_vdj_gallery.svg)
+
+The [saved-assignment-to-figure walkthrough](docs/saved_assignment_plots.md)
+connects the installed synthetic tutorial's output to three composable views,
+complete quantitative exports and a hashed manifest. It runs no RFU assignment.
+RFU-label presence requires compatible reference identifiers, or explicitly
+reference-qualified identities; missing legacy reference metadata is reported
+as unverified. See the [reference policy](docs/visualization.md#ordered-presence-plrfu_longitudinal_presence).

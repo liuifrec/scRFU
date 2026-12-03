@@ -1,6 +1,7 @@
 # First real RFU run
 
-Install the software candidate as described in the repository README.
+Install the published release or reviewed development checkout using the
+separate routes in the repository README, and record the version/commit used.
 This walkthrough uses small synthetic receptor inputs with **real upstream
 RFU assignments**. It is an engineering check, not cohort or radiation-exposure
 evidence. BCR outputs from the broader tutorial remain experimental features.
@@ -10,7 +11,14 @@ The primary [RFU codebase](https://github.com/s175573/RFU) and
 require `RFU.R`, `trimerMDSfit_small.Rdata` (creates `fit`) and
 `km5000noMax.Rdata` (creates `km5000noMax`) in one external directory.
 The upstream [paper's code availability statement](https://www.nature.com/articles/s41467-024-52522-z)
-identifies this repository. Follow its terms when obtaining these files.
+identifies this repository.
+
+The [license at the pinned upstream revision](https://github.com/s175573/RFU/blob/ff7a1ea6aca28444a7ff8ec7ef09745e7341f99d/LICENSE)
+permits academic research use; it excludes commercial use and use by for-profit
+entities. These are the observed upstream terms, not permissions granted by
+scRFU. Obtain upstream implementation/model assets separately under those terms.
+scRFU-owned code and its synthetic fixtures retain their own MIT license;
+that license does not cover or reinterpret the upstream implementation or models.
 
 With Git and R installed, obtain a separate checkout and inspect the selected
 revision; do not reuse a modified checkout without recording its differences:
@@ -63,3 +71,9 @@ the packaged tutorial is platform-independent Python; actual Windows R execution
 2 below-threshold rows and zero label, threshold and reconstruction mismatches.
 The verified local check had maximum absolute score error 0.0 at tolerance 1e-12.
 Use a fresh output directory and retain the manifest with model hashes.
+
+The next optional real-data walkthrough is
+[`examples/scirpy_public_smoke.py`](../examples/scirpy_public_smoke.py), described
+in [the saved-assignment guide](saved_assignment_plots.md).
+It requires a downloaded public Scirpy dataset and the external RFU backend;
+running the saved-assignment plotting example does not execute it.

@@ -16,7 +16,8 @@ The frozen fixture SHA256 values are:
 - `tutorial_bcr.tsv`:
   `8020f24a4afbb81457590b81bb892ada71f966a0c13af9b3779385e76afa2492`
 
-After installing the software candidate, run from any directory:
+After following the separate release/development installation routes in the
+repository README, run from any directory:
 
 ```bash
 python -m scrfu.tutorial --outdir /tmp/scrfu-tutorial
@@ -31,6 +32,11 @@ Expected outputs are 12 rows in `assigned_receptors.tsv`, six sample rows in
 The output directory also contains phenotype coupling, longitudinal similarity,
 donor retrieval, synthetic VDJdb evidence and experimental BCR feature tables.
 These outputs demonstrate software behavior; they are not biological findings.
+
+With a reviewed development checkout installed using the plotting extra,
+[plot these saved assignments](saved_assignment_plots.md) to produce three
+composable views and complete quantitative/provenance exports. The plotting
+consumer reads the saved file and manifest without rerunning assignment.
 
 For real assignment with the external R implementation and model files, follow
 [first real RFU run](first_real_rfu.md). The compatibility launcher
