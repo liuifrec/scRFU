@@ -808,6 +808,65 @@ def prepare_rfu_membership(
     )
 
 
+def _longitudinal_reference_audit(
+    frame: pd.DataFrame, identity_cols: Sequence[str]
+) -> dict[str, Any]:
+    """Check canonical RFU namespaces without interpreting arbitrary identity fields."""
+    audit: dict[str, Any] = {
+        "status": "not_applicable",
+        "reference_column": "reference_identity",
+        "observed_reference_identities": [],
+        "missing_reference_rows": 0,
+        "checked_rows": 0,
+        "scope": "after declared preparation filters and non-reference identity exclusions",
+    }
+    if "rfu_label" not in identity_cols:
+        return audit
+    audit["checked_rows"] = len(frame)
+    if "reference_identity" not in frame:
+        audit.update(status="unverified", missing_reference_rows=len(frame))
+        return audit
+    values = frame["reference_identity"]
+    missing = values.isna() | values.map(lambda x: isinstance(x, str) and not x.strip())
+    audit["missing_reference_rows"] = int(missing.sum())
+    # Keep values and types intact, including distinctions such as 1 versus "1".
+    references, seen = [], set()
+    for value in values.loc[~missing]:
+        try:
+            key = (type(value), value)
+            if key not in seen:
+                references.append(value)
+                seen.add(key)
+        except TypeError as error:
+            raise ValueError("Reference identities must be hashable scalar identifiers.") from error
+    audit["observed_reference_identities"] = references
+    qualified_identity = "reference_identity" in identity_cols
+    if missing.any():
+        if qualified_identity or references:
+            raise ValueError(
+                "RFU-label comparisons require complete reference identifiers when any are "
+                "known or reference_identity is part of the identity. Partially missing "
+                "references cannot be removed by missing_identity='exclude'."
+            )
+        audit["status"] = "unverified"
+    elif qualified_identity:
+        if len(set(references)) != len(references):
+            raise ValueError(
+                "Distinct typed reference identifiers compare equal; provide unambiguous "
+                "source identifiers before constructing reference-qualified identities."
+            )
+        audit["status"] = "reference_qualified"
+    elif len(references) > 1:
+        raise ValueError(
+            "Longitudinal RFU labels cannot combine incompatible reference identities. "
+            "Use complete identity_cols=['reference_identity', 'rfu_label'] only for "
+            "explicit identifier separation, not biological equivalence."
+        )
+    else:
+        audit["status"] = "shared_reference"
+    return audit
+
+
 def prepare_rfu_longitudinal_presence(
     data: Any,
     *,
@@ -830,6 +889,16 @@ def prepare_rfu_longitudinal_presence(
     included identity-bearing observations in the chosen unit, before detection.
     With two observed samples, flows count detected-union identities, not cells
     or tracked clones. This is descriptive support, not a persistence model.
+
+    Identities containing canonical ``rfu_label`` require one shared known
+    ``reference_identity``, or complete reference-qualified compound identities.
+    Different namespaces do not establish biological overlap or non-overlap.
+    Wholly absent/null/blank reference metadata is accepted as unverified;
+    partially missing references raise even with ``missing_identity='exclude'``.
+    Checks follow declared filters and exclusions of other missing identity
+    fields. Sequence-only or arbitrary user-defined identities impose no RFU
+    reference requirement. The audit records the actual identity columns,
+    reference policy and the original ``preparation_audit`` separately.
     """
     if not np.isfinite(min_count) or min_count <= 0:
         raise ValueError("min_count must be finite and positive in the selected observation unit.")
@@ -889,6 +958,16 @@ def prepare_rfu_longitudinal_presence(
     missing = frame[list(identity_cols)].isna().any(axis=1) | frame[list(identity_cols)].eq("").any(
         axis=1
     )
+    # Missing reference identifiers must not disappear as an incidental effect
+    # of excluding incomplete compound identities. Other declared identity
+    # exclusions (e.g. unassigned RFUs) remain explicit in the audit below.
+    other_identity_cols = [c for c in identity_cols if c != "reference_identity"]
+    other_missing = frame[other_identity_cols].isna().any(axis=1) | frame[other_identity_cols].eq(
+        ""
+    ).any(axis=1)
+    reference_audit = _longitudinal_reference_audit(
+        frame.loc[~other_missing] if missing_identity == "exclude" else frame, identity_cols
+    )
     excluded = (
         frame.loc[missing]
         .groupby([donor_key, sample_col], observed=True)[_WEIGHT]
@@ -942,6 +1021,9 @@ def prepare_rfu_longitudinal_presence(
         float(min_count),
         dict(
             prepared.audit,
+            preparation_audit=dict(prepared.audit),
+            identity_cols=list(identity_cols),
+            reference_policy=reference_audit,
             sample_col=sample_col,
             donor_col=donor_col,
             missing_identity=missing_identity,

@@ -5,8 +5,24 @@ saved observations and RFU assignments. They never assign RFUs, infer primary
 chains, compute embeddings, call clones or fit sequence distances. Existing
 `scrfu.pl` functions retain their previous contracts.
 
-Install the development checkout with `python -m pip install '.[plotting]'`.
-The published v0.4.1 does not include these additions. Matplotlib remains the
+The published v0.4.1 does not include these additions. Start with a new checkout
+of publicly reachable development `main`, then record the commit you install:
+
+```bash
+git clone https://github.com/liuifrec/scRFU.git scRFU-dev
+cd scRFU-dev
+git checkout main
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install '.[plotting]'
+git rev-parse HEAD
+python -c 'import scrfu; print(scrfu.__version__, scrfu.__file__)'
+```
+
+On Windows use `.venv\Scripts\Activate.ps1`. For a reviewed local modification,
+install that checkout instead; its unpushed commit is not a public installation
+ref. `main` can change, and `0.5.0.dev0` alone is not a reproducibility pin.
+See [version-specific citation guidance](versioning.md). Matplotlib remains the
 only plotting-extra dependency; importing `scrfu` and preparing tables works
 without it. Scanpy, Scirpy, MuData, Dandelion, NetworkX and Logomaker are not
 required for canonical-table plots.
@@ -26,6 +42,10 @@ python examples/vdj_plotting.py --outdir /tmp/scrfu-synthetic-gallery
 ```
 
 ![Six plots of entirely synthetic observations: invented coordinates, complete V usage, V–J ribbons, CDR3 lengths, identity–RFU membership and paired identity presence.](images/synthetic_vdj_gallery.svg)
+
+For a complete route from saved tutorial assignments to composable figures,
+quantitative tables and a provenance manifest, use
+[the saved-assignment example](saved_assignment_plots.md).
 
 A small canonical example can also be constructed directly:
 
@@ -58,7 +78,8 @@ fig.savefig("my_synthetic_composition.svg")  # explicit caller action
 plot-specific preparers return typed results containing counts, denominators
 and audits. Preparation parameters on plotting functions apply to raw input;
 when passing a prepared result, change its preparation explicitly instead.
-The prepared result is authoritative; a contradictory `unit` raises. inspect them before drawing. Each public plot also accepts raw
+The prepared result is authoritative; a contradictory `unit` raises. Inspect
+its tables and audit before drawing. Each public plot also accepts raw
 input under the default single-TRB policy. Use prepared input for other loci,
 read weighting, primary-chain flags, or explicit metadata joins.
 
@@ -235,6 +256,50 @@ never observed zero. Supply `sample_metadata` with unique donor/sample
 combinations to declare collected visits that have zero included observations.
 Missing identity fields are excluded with an audit or rejected via
 `missing_identity="error"`.
+
+When `identity_cols` contains canonical `rfu_label`, the preparer checks the
+saved `reference_identity` column. Equal RFU numbers across different references
+cannot be treated as a shared identity. The default policy is:
+
+| Included reference metadata | Outcome in `audit["reference_policy"]["status"]` |
+| --- | --- |
+| One known identifier, complete on every included row | `shared_reference`; compare RFU labels within that identifier domain |
+| Conflicting known identifiers | Raise; no cross-reference RFU-label overlap is reported |
+| Complete explicit identity containing both `reference_identity` and `rfu_label` | `reference_qualified`; distinct reference/label tuples stay separate |
+| Column absent, or every value null/empty/whitespace-only | `unverified`; legacy comparison remains available without claiming reference correspondence |
+| Some known and some missing reference identifiers | Raise, including with `missing_identity="exclude"` |
+| Identity contains no canonical `rfu_label` | `not_applicable`; no RFU reference requirement is imposed |
+
+For explicit namespace separation, use
+`identity_cols=["reference_identity", "rfu_label"]`. All reference components
+must be complete, even if all references would otherwise be missing. Different
+compound identifiers establish **identifier separation, not biological overlap
+or non-overlap**. Known identifiers retain their values and types; they are not
+stringified or remapped. Different typed values that compare equal (for example
+`1` and `True`) are rejected before they can collapse in compound tuples.
+
+Reference checks use rows retained by the caller's declared chain, productivity,
+primary-chain and qualification filters. If `missing_identity="exclude"`, rows
+missing other identity components (for example an unassigned RFU) are excluded
+and audited first. An unresolved reference on an otherwise identity-bearing row
+cannot be discarded to manufacture compatibility. Selection of a display donor
+or a display limit is not a preparation filter.
+
+`audit["identity_cols"]` matches the actual result's `identity_cols`.
+`audit["preparation_audit"]` preserves the original preparation metadata and its
+identity definition. The top-level counting unit, filters, qualification policy,
+`excluded_identity_weight` and denominator definition remain available.
+`reference_policy` also records `reference_column`,
+`observed_reference_identities` (values as supplied, in first-observed order),
+`missing_reference_rows`, `checked_rows` and the checking `scope`. A shared
+identifier is an identifier check, not independent verification of model assets.
+
+Comparisons using only observed sequence tuples or independently established
+clone IDs are unaffected by RFU-reference differences. The API does not guess
+whether arbitrary custom column names denote RFUs; callers must establish their
+reference correspondence explicitly. Newly prepared results should be used after
+updating the software; the plotter draws supplied result objects without
+reconstructing or silently revalidating their original source rows.
 
 Heatmap abundance denominators are all included identity-bearing weight per
 donor/sample, before `min_count` detection or display limiting. Presence is

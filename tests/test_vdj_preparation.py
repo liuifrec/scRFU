@@ -528,3 +528,175 @@ def test_declared_zero_donor_and_low_detection(vdj_rows):
     assert result.denominators.loc["invented_empty"].eq(0).all()
     assert result.observed.loc["invented_empty"].all()
     assert result.presence_flows.identities.eq(0).all()
+
+
+@pytest.fixture
+def reference_rows():
+    return pd.DataFrame(
+        {
+            "cell_id": ["c1", "c2"],
+            "input_row_id": ["r1", "r2"],
+            "chain": ["TRB", "TRB"],
+            "cdr3aa": ["CAAF", "CATF"],
+            "v_call": ["TRBV1", "TRBV1"],
+            "rfu_label": ["RFU1", "RFU1"],
+            "reference_identity": ["reference_A", "reference_B"],
+            "donor": ["d1", "d1"],
+            "visit": ["before", "after"],
+        }
+    )
+
+
+def _reference_presence(rows, **kwargs):
+    return scrfu.tl.prepare_rfu_longitudinal_presence(
+        rows, sample_col="visit", sample_order=["before", "after"], donor_col="donor", **kwargs
+    )
+
+
+@pytest.mark.parametrize("prepared", [False, True])
+def test_longitudinal_mixed_reference_labels_rejected(reference_rows, prepared):
+    data = scrfu.tl.prepare_receptor_plot_data(reference_rows) if prepared else reference_rows
+    with pytest.raises(ValueError, match="incompatible reference identities"):
+        _reference_presence(data)
+
+
+def test_longitudinal_same_reference_and_audit_accuracy(reference_rows):
+    reference_rows["reference_identity"] = "reference_A"
+    original = reference_rows.copy(deep=True)
+    data = scrfu.tl.prepare_receptor_plot_data(reference_rows)
+    original_audit = copy.deepcopy(data.audit)
+    result = _reference_presence(data)
+    assert result.presence_flows.set_index("status").identities.to_dict() == {
+        "First only": 0,
+        "Both": 1,
+        "Last only": 0,
+    }
+    assert result.presence_flows.denominator.eq(1).all()
+    assert result.denominators.loc["d1"].tolist() == [1, 1]
+    assert result.audit["identity_cols"] == list(result.identity_cols) == ["rfu_label"]
+    assert result.audit["preparation_audit"] == original_audit
+    assert result.audit["preparation_audit"]["identity_cols"] == []
+    assert result.audit["reference_policy"] == {
+        "status": "shared_reference",
+        "reference_column": "reference_identity",
+        "observed_reference_identities": ["reference_A"],
+        "missing_reference_rows": 0,
+        "checked_rows": 2,
+        "scope": "after declared preparation filters and non-reference identity exclusions",
+    }
+    assert data.audit == original_audit
+    assert_frame_equal(reference_rows, original)
+
+
+@pytest.mark.parametrize("references", [["reference_A", "reference_B"], [1, "1"]])
+def test_longitudinal_complete_reference_qualified_identities(reference_rows, references):
+    reference_rows["reference_identity"] = pd.Series(references, dtype=object)
+    result = _reference_presence(reference_rows, identity_cols=["reference_identity", "rfu_label"])
+    assert result.presence_flows.set_index("status").identities.to_dict() == {
+        "First only": 1,
+        "Both": 0,
+        "Last only": 1,
+    }
+    assert result.presence_flows.denominator.eq(2).all()
+    assert result.audit["reference_policy"]["status"] == "reference_qualified"
+    assert result.audit["reference_policy"]["observed_reference_identities"] == references
+    assert result.matrices["d1"].index.tolist() == [(v, "RFU1") for v in references]
+    assert result.audit["identity_cols"] == ["reference_identity", "rfu_label"]
+
+
+def test_longitudinal_typed_references_are_not_stringified_or_aliased(reference_rows):
+    reference_rows["reference_identity"] = pd.Series([1, "1"], dtype=object)
+    with pytest.raises(ValueError, match="incompatible reference identities"):
+        _reference_presence(reference_rows)
+    reference_rows["reference_identity"] = pd.Series([1, True], dtype=object)
+    with pytest.raises(ValueError, match="Distinct typed reference identifiers"):
+        _reference_presence(reference_rows, identity_cols=["reference_identity", "rfu_label"])
+
+
+@pytest.mark.parametrize("column", ["cdr3aa", "independent_clone", "custom_rfu_name"])
+def test_longitudinal_independent_identity_does_not_require_rfu_reference(reference_rows, column):
+    reference_rows[column] = "same_observed_identity"
+    result = _reference_presence(reference_rows, identity_cols=[column])
+    assert result.presence_flows.set_index("status").loc["Both", "identities"] == 1
+    assert result.audit["reference_policy"]["status"] == "not_applicable"
+    assert result.audit["identity_cols"] == [column]
+
+
+@pytest.mark.parametrize("references", [None, [None, None], [pd.NA, np.nan], ["", " "], [None, ""]])
+def test_longitudinal_legacy_unknown_reference_is_unverified(reference_rows, references):
+    if references is None:
+        reference_rows = reference_rows.drop(columns="reference_identity")
+    else:
+        reference_rows["reference_identity"] = pd.Series(references, dtype=object)
+    result = _reference_presence(reference_rows)
+    assert result.presence_flows.set_index("status").loc["Both", "identities"] == 1
+    policy = result.audit["reference_policy"]
+    assert policy["status"] == "unverified"
+    assert policy["observed_reference_identities"] == []
+    assert policy["missing_reference_rows"] == policy["checked_rows"] == 2
+
+
+@pytest.mark.parametrize("missing", [None, pd.NA, "", " \t"])
+@pytest.mark.parametrize("compound", [False, True])
+def test_longitudinal_partial_reference_cannot_be_excluded(reference_rows, missing, compound):
+    reference_rows["reference_identity"] = pd.Series(["reference_A", missing], dtype=object)
+    columns = ["reference_identity", "rfu_label"] if compound else ["rfu_label"]
+    with pytest.raises(ValueError, match="complete reference identifiers"):
+        _reference_presence(reference_rows, identity_cols=columns, missing_identity="exclude")
+
+
+def test_longitudinal_compound_reference_requires_complete_metadata(reference_rows):
+    reference_rows["reference_identity"] = None
+    with pytest.raises(ValueError, match="complete reference identifiers"):
+        _reference_presence(reference_rows, identity_cols=["reference_identity", "rfu_label"])
+
+
+def test_longitudinal_reference_checks_follow_explicit_filters(reference_rows):
+    rows = pd.concat([reference_rows, reference_rows], ignore_index=True)
+    rows["cell_id"] = ["c1", "c2", "c3", "c4"]
+    rows["input_row_id"] = ["r1", "r2", "r3", "r4"]
+    rows["reference_identity"] = ["reference_A", "reference_A", "reference_B", None]
+    rows["chain"] = ["TRB", "TRB", "TRA", "TRB"]
+    rows["pass_thr"] = [True, True, True, False]
+    rows["reads"] = [2, 3, 11, 13]
+    data = scrfu.tl.prepare_receptor_plot_data(
+        rows, chain="TRB", qualified_only=True, unit="read", read_count_col="reads"
+    )
+    result = _reference_presence(data)
+    assert result.denominators.loc["d1"].tolist() == [2, 3]
+    assert result.audit["unit"] == "read"
+    assert result.audit["qualified_only"] is True
+    assert result.audit["qualification_col"] == "pass_thr"
+    assert result.audit["input_rows"] == 4
+    assert result.audit["after_chain_filter"] == 3
+    assert result.audit["selected_rows"] == 2
+    assert result.audit["reference_policy"]["observed_reference_identities"] == ["reference_A"]
+
+
+def test_longitudinal_reference_scope_retains_explicit_unassigned_exclusion(reference_rows):
+    reference_rows.loc[1, "rfu_label"] = None
+    result = _reference_presence(reference_rows)
+    assert result.audit["excluded_identity_weight"] == [
+        {"donor": "d1", "visit": "after", "weight": 1.0}
+    ]
+    assert result.audit["reference_policy"]["checked_rows"] == 1
+    assert result.denominators.loc["d1"].tolist() == [1, 0]
+    assert result.observed.loc["d1"].all()
+
+
+def test_longitudinal_reference_qualified_receptor_weighting(reference_rows):
+    rows = pd.concat([reference_rows, reference_rows], ignore_index=True)
+    rows["cell_id"] = ["c1", "c2", "c3", "c4"]
+    rows["input_row_id"] = ["r1", "r2", "r3", "r4"]
+    columns = ["reference_identity", "rfu_label"]
+    data = scrfu.tl.prepare_receptor_plot_data(rows, unit="receptor", identity_cols=columns)
+    result = _reference_presence(data, identity_cols=columns)
+    assert result.unit == result.audit["unit"] == "receptor"
+    assert (
+        result.audit["identity_cols"]
+        == result.audit["preparation_audit"]["identity_cols"]
+        == columns
+    )
+    assert result.denominators.loc["d1"].tolist() == [1, 1]
+    assert result.presence_flows.denominator.eq(2).all()
+    assert result.audit["reference_policy"]["checked_rows"] == 4

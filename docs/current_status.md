@@ -1,14 +1,21 @@
 # Current software status
 
-**0.4.1** finalizes the public software integration at
-`f320ede184f9b9741a28df54a2cc755248b46eb0` (previously 0.4.1rc1). No unpublished
-manuscript history is included. The {download}`source README <../README.md>`
-selects the `v0.4.1` tag published with the verified GitHub Release. The release
-notes distinguish source/tag publication from package-registry publication,
-a software archive DOI and hosted documentation; unverified services are not claimed.
+The published release is **v0.4.1**, with release source
+`955c9a2ef5f6b834d197546f94b44f09cba5472f`. Current development reports
+**0.5.0.dev0 (unreleased)** and includes the additive V(D)J plotting APIs from
+PR #5. The {download}`source README <../README.md>` provides separate release
+and development installation routes. The development version is not a final
+0.5.0 release; no package-registry endpoint, software DOI or hosted documentation
+service is implied.
+
+For a stable-release citation, use
+[v0.4.1/CITATION.cff](https://github.com/liuifrec/scRFU/blob/v0.4.1/CITATION.cff).
+For development, record the actual installed version and source commit, not just
+the shared `0.5.0.dev0` string. See [versioning](versioning.md).
 
 Start with the [synthetic quickstart](tutorial.md), [first real RFU run](first_real_rfu.md),
-[configuration](configuration.md), [single-cell guide](scverse_tutorial.md), and
+[configuration](configuration.md), [single-cell guide](scverse_tutorial.md),
+[saved-assignment figures](saved_assignment_plots.md), and
 [regulatory guide](regulatory_triangulation.md). See [integration scope](software_integration_scope.md)
 and [release notes](release_notes_0.4.1.md).
 
@@ -20,10 +27,15 @@ integration tests are separate from the clean core-only checks. Python 3.13+ and
 pandas 4 are not verified support combinations.
 
 Actual Linux upstream R execution was verified on the integration checkpoint;
-release validation repeats the bounded engineering fixture, not biological analyses.
-Actual integration results are recorded in [software verification](software_verification.md).
+those historical results are recorded in [software verification](software_verification.md).
 Python package smoke success on a platform does not establish actual R-backend
 execution there. Upstream R code and reference files remain externally supplied.
+
+Historical baseline: merged main `70b3fd9ccfb53769f89bed341aa53ece3c61e96d`
+passed all 11 jobs in [CI run 44691793460](https://github.com/liuifrec/scRFU/actions/runs/44691793460),
+with 614 Python tests per matrix target. That run does not validate later
+stabilization changes. New changes require their own verification record;
+unexecuted remote CI, OS or external-R checks must be reported as NOT RUN.
 
 Historical public plans in the archive retain their original context; their
 readiness language does not establish release, manuscript approval or submission.

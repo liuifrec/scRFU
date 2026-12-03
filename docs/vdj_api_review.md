@@ -2,6 +2,10 @@
 
 Status: unreleased development proposal for 0.5.0; no release is created.
 
+This records the original additive API review. The current longitudinal
+reference-identity correctness policy and audit fields are documented in
+[the visualization guide](visualization.md); signatures remain unchanged.
+
 ## Implementation boundary
 
 Five additive functions are exported through `scrfu.pl`; six preparation

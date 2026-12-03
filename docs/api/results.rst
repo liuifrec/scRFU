@@ -22,3 +22,21 @@ fields are tracked in the public API snapshot.
    scrfu.tl.RegulatoryTriangulationResult
    scrfu.adapters.AdapterResult
    scrfu.io.ReceptorCacheData
+
+Visualization preparation results
+---------------------------------
+
+These unreleased 0.5 development types use the public ``scrfu.tl`` import paths
+below. Tables retain complete counts,
+denominators and exclusions independently of display limits. See
+:doc:`../visualization` for units and the longitudinal reference-policy audit.
+
+.. autosummary::
+   :nosignatures:
+
+   scrfu.tl.ReceptorPlotData
+   scrfu.tl.EmbeddingPlotData
+   scrfu.tl.VJUsageResult
+   scrfu.tl.SpectratypeResult
+   scrfu.tl.MembershipResult
+   scrfu.tl.LongitudinalPresenceResult

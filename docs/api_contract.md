@@ -1,8 +1,20 @@
 # API Contract
 
-This document describes the intended stable public API for manuscript reviewers
-and future users. scRFU is currently pre-alpha, but these functions are the
-planned compatibility surface.
+This document describes the current public compatibility surface, including
+unreleased `0.5.0.dev0` development additions. The published release remains
+v0.4.1; its API snapshot and historical records retain their version-specific
+meaning. Stable interfaces preserve documented signatures and behavior except
+for explicitly documented correctness fixes; experimental interfaces remain
+labelled as such. See [versioning](versioning.md) and [current status](current_status.md).
+
+The V(D)J longitudinal preparer now checks reference identifiers when the
+comparison identity contains canonical `rfu_label`. Conflicting known references
+or partially missing identifiers raise; complete compound
+`("reference_identity", "rfu_label")` identities separate namespaces. Wholly
+absent reference metadata remains accepted with an unverified audit status.
+Independent sequence/clonotype identifiers do not require an RFU reference.
+See [the exact policy and audit contract](visualization.md) and the
+[six public visualization result types](api/results.rst).
 
 ## Native Scirpy API (`scrfu.tl.assign_rfu`)
 

@@ -2,6 +2,18 @@
 
 ## 0.5.0.dev0 — unreleased
 
+- Reject conflicting known or partially missing RFU reference identities in
+  longitudinal RFU-label comparisons. Complete reference-qualified tuples can
+  separate identifier domains; sequence-only comparisons and wholly unknown
+  legacy references remain supported. Audits now report the actual identity
+  definition, reference outcome and original preparation metadata.
+- Complete release/development installation and version-specific citation routes,
+  document all six visualization result types, and expose the synthetic gallery.
+  Clarify the pinned upstream academic-use license boundary.
+- Add a saved-assignment plotting example with complete quantitative exports,
+  explicit qualification filters and hashed provenance; verify it with installed
+  wheel/sdist plotting extras outside the checkout. No RFU backend runs in this example.
+
 - Add existing-embedding, literal V/J usage, CDR3 spectratype, observed
   identity–RFU membership and donor-stratified longitudinal presence plots in
   `scrfu.pl`. All return composable Matplotlib axes without saving or showing.

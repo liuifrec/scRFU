@@ -664,6 +664,11 @@ def rfu_longitudinal_presence(
     detected identities in the union and is available only for presence. It never
     tracks cells or weights ribbons by reads. Multi-donor inputs require an explicit
     donor selection; call repeatedly on supplied axes to compose donor panels.
+    Raw tables and receptor preparations delegate to the longitudinal preparer,
+    including its RFU reference-identity checks. Inspect the prepared result's
+    ``audit['reference_policy']`` before interpreting RFU-label presence; legacy
+    inputs without reference metadata are unverified, and reference-qualified
+    tuples separate identifiers without establishing biological non-overlap.
     """
     if style not in {"heatmap", "alluvial"} or measure not in {"presence", "abundance"}:
         raise ValueError("Choose heatmap/alluvial style and presence/abundance measure.")
