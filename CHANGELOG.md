@@ -2,6 +2,11 @@
 
 ## 0.5.0.dev0 — unreleased
 
+- Preserve input-observed visits in the saved-assignment plotting example even
+  when every row in a visit fails saved qualification. Export the original
+  observed design; zero qualifying support remains distinct from unavailable
+  visits and does not establish biological disappearance.
+
 - Reject conflicting known or partially missing RFU reference identities in
   longitudinal RFU-label comparisons. Complete reference-qualified tuples can
   separate identifier domains; sequence-only comparisons and wholly unknown

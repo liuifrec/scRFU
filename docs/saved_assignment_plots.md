@@ -56,6 +56,14 @@ uses the saved qualification boolean (`qualified_only=True`) without inferring
 a threshold from scores. No extra productivity or primary-chain assumption is
 made. Multi-chain ambiguity raises for the caller to resolve explicitly.
 
+Observed donor/sample pairs are validated and retained from the original saved
+input **before chain/qualification filtering**, then supplied as `sample_metadata`.
+They are not generated from `sample_order` or a Cartesian product. An observed
+visit with no qualifying rows has count/denominator zero; a visit absent from
+the input stays unavailable/NaN. A zero denominator has an undefined normalized
+fraction, never zero. Zero qualifying support does not establish biological
+disappearance. The input must still contain at least one retained observation.
+
 All panels use the same prepared input and **cell** counting unit. V usage and
 spectratypes group by donor. The longitudinal panel defaults to RFU-label
 identity; use `--identity-cols cdr3aa v_call` for literal AA+V identities or
@@ -81,6 +89,7 @@ exports come directly from the prepared objects passed to the plotting APIs:
 | Output | Meaning |
 | --- | --- |
 | `selection_exclusions.tsv` | Excluded record/cell IDs with source chain and saved qualification flag |
+| `observed_design.tsv` | Distinct validated donor/sample pairs from the original input, before filtering; source policy is recorded in both audits and manifest |
 | `vj_literal_pairs.tsv`, `v_counts.tsv`, `j_counts.tsv`, `vj_denominators.tsv` | Complete literal V/J calls, including missing calls, and all selected cells per donor |
 | `spectratype_counts.tsv`, `spectratype_bins.tsv` | Length-bin counts with explicit bin edges; the last right edge is inclusive |
 | `spectratype_denominators.tsv`, `spectratype_exclusions.tsv` | Input/valid-sequence denominators and missing/invalid sequence exclusions |
