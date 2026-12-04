@@ -39,6 +39,9 @@ external. Set `RFU_DIR` or pass `rfu_dir` / `--rfu-dir`. `scrfu doctor --verbose
 reports the selected wrapper, hashes, R executable and external assets.
 
 - [Single-cell workflow](docs/scverse_tutorial.md)
+- [Reader notebook using public cells: verified saved or explicit external-backend mode](docs/public_scverse_notebook.md)
+- [Composing saved scientific summaries](docs/publication_figures.md)
+- [Software contribution and upstream attribution](docs/software_contribution.md)
 - [Configuration and wrapper overrides](docs/configuration.md)
 - [Regulatory evidence and missing-value contract](docs/regulatory_triangulation.md)
 - [Current status and historical records](docs/current_status.md)

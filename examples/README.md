@@ -6,6 +6,30 @@ checkout with its environment active; the released v0.4.1 lacks the new V(D)J AP
 Unpublished local changes must be installed from their reviewed local source,
 not from an unpushed remote ref.
 
+## Public-cell reader notebook
+
+`public_scverse.ipynb` and sibling `public_scverse.py` demonstrate 128 genuine
+public cells, native AIRR/MuData structure, assignment coverage, saved RNA
+coordinates, RFU summaries and save/reload checks. Follow the
+[complete acquisition and execution walkthrough](../docs/public_scverse_notebook.md).
+Saved mode verifies matching source/result manifests and executes no backend.
+Fresh mode explicitly requires the external RFU R checkout; it never falls back
+to mocks. The committed notebook has no outputs or embedded biological data.
+
+## Saved-summary publication panels
+
+`publication_panels.py` composes one donor-paired metric view and one conditional
+regulatory-evidence view using existing public Axes APIs. Inputs in the script
+are entirely synthetic; no metrics or QTL searches are computed. It exports
+PDF/SVG/PNG, source values/denominators and a hashed manifest:
+
+```bash
+python examples/publication_panels.py --outdir /tmp/scrfu-publication-panels
+```
+
+See [units, source requirements and composition controls](../docs/publication_figures.md)
+before adapting the recipe to a local approved table.
+
 ## Synthetic V(D)J gallery
 
 `vdj_plotting.py` creates invented cells, coordinates and mock assignments, then

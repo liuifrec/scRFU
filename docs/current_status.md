@@ -3,7 +3,10 @@
 The published release is **v0.4.1**, with release source
 `955c9a2ef5f6b834d197546f94b44f09cba5472f`. Current development reports
 **0.5.0.dev0 (unreleased)** and includes the additive V(D)J plotting APIs from
-PR #5. The {download}`source README <../README.md>` provides separate release
+PR #5 and the merged reference/UMAP corrections from PRs #6–7. This review adds
+bounded legacy-plot composition controls, a public-data reader notebook and
+saved-summary figure recipes; these are still unreleased development work.
+The {download}`source README <../README.md>` provides separate release
 and development installation routes. The development version is not a final
 0.5.0 release; no package-registry endpoint, software DOI or hosted documentation
 service is implied.
@@ -18,6 +21,11 @@ Start with the [synthetic quickstart](tutorial.md), [first real RFU run](first_r
 [saved-assignment figures](saved_assignment_plots.md), and
 [regulatory guide](regulatory_triangulation.md). See [integration scope](software_integration_scope.md)
 and [release notes](release_notes_0.4.1.md).
+
+The [public scverse notebook](public_scverse_notebook.md) is code/prose only in
+the distribution. Data acquisition, saved-result provenance and external RFU
+assets are explicit requirements. The [contribution summary](software_contribution.md)
+separates upstream capability, interoperability and additions made by scRFU.
 
 Core metadata supports Python 3.10+ and pandas >=2.3,<4. The software matrix tests
 Python 3.10/3.11 with pandas 2.3.3 and Python 3.12 with pandas 3.1.1. Package jobs

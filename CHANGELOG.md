@@ -2,6 +2,19 @@
 
 ## 0.5.0.dev0 — unreleased
 
+- Add shared colormap/normalization, optional colorbars and caller-owned colorbar
+  axes to the existing abundance, metric, overlap, phenotype and regulatory
+  heatmaps. Add explicit palette/order and optional legend to abundance bars.
+  Existing parameter defaults, units and Axes returns remain unchanged.
+- Correct two missing-value displays: absent/unknown phenotype combinations and
+  unknown metric entries after row standardization stay masked instead of being
+  silently shown as zero. Explicit observed zeros remain zero.
+- Add an output-free public scverse reader notebook with separately acquired
+  genuine data, verified saved-assignment mode and explicit optional external
+  RFU execution. Include synthetic saved-summary figure recipes and a factual
+  contribution/attribution guide. No biological inputs, results or models are
+  redistributed; published v0.4.1 and historical analyses remain unchanged.
+
 - Stabilize `pl.rfu_umap` categorical colors against the complete prepared input
   before display/highlight selection; explicit palettes retain their colors.
   Add an ordered category schema, opt-in continuous saved-score colors with

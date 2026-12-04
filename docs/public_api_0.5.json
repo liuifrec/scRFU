@@ -384,7 +384,7 @@
       "name": "regulatory_evidence_heatmap",
       "namespace": "scrfu.pl",
       "result_type": "Axes",
-      "signature": "(result: 'RegulatoryTriangulationResult', *, ax: 'Axes | None' = None) -> 'Axes'",
+      "signature": "(result: 'RegulatoryTriangulationResult', *, ax: 'Axes | None' = None, cmap: 'Any' = None, norm: 'Any' = None, vmin: 'float | None' = None, vmax: 'float | None' = None, colorbar: 'bool' = True, cax: 'Axes | None' = None) -> 'Axes'",
       "stability": "experimental"
     },
     {
@@ -429,7 +429,7 @@
       "name": "rfu_bar",
       "namespace": "scrfu.pl",
       "result_type": "Axes",
-      "signature": "(adata: 'Any', groupby: 'str', top_n: 'int' = 20, normalize: 'bool' = True, ax: 'Axes | None' = None) -> 'Axes'",
+      "signature": "(adata: 'Any', groupby: 'str', top_n: 'int' = 20, normalize: 'bool' = True, ax: 'Axes | None' = None, *, palette: 'Mapping[Any, Any] | None' = None, rfu_order: 'Sequence[Any] | None' = None, group_order: 'Sequence[Any] | None' = None, legend: 'bool' = True) -> 'Axes'",
       "stability": "stable"
     },
     {
@@ -447,7 +447,7 @@
       "name": "rfu_heatmap",
       "namespace": "scrfu.pl",
       "result_type": "Axes",
-      "signature": "(adata: 'Any', groupby: 'str', top_n: 'int' = 50, normalize: 'bool' = True, ax: 'Axes | None' = None) -> 'Axes'",
+      "signature": "(adata: 'Any', groupby: 'str', top_n: 'int' = 50, normalize: 'bool' = True, ax: 'Axes | None' = None, *, cmap: 'Any' = None, norm: 'Any' = None, vmin: 'float | None' = None, vmax: 'float | None' = None, colorbar: 'bool' = True, cax: 'Axes | None' = None) -> 'Axes'",
       "stability": "stable"
     },
     {
@@ -456,7 +456,7 @@
       "name": "rfu_metric_heatmap",
       "namespace": "scrfu.pl",
       "result_type": "Axes",
-      "signature": "(data: 'RFUPseudobulkResult | pd.DataFrame', *, top_n: 'int | None' = 50, row_standardize: 'bool' = False, value_label: 'str | None' = None, ax: 'Axes | None' = None) -> 'Axes'",
+      "signature": "(data: 'RFUPseudobulkResult | pd.DataFrame', *, top_n: 'int | None' = 50, row_standardize: 'bool' = False, value_label: 'str | None' = None, ax: 'Axes | None' = None, cmap: 'Any' = None, norm: 'Any' = None, vmin: 'float | None' = None, vmax: 'float | None' = None, colorbar: 'bool' = True, cax: 'Axes | None' = None) -> 'Axes'",
       "stability": "stable"
     },
     {
@@ -465,7 +465,7 @@
       "name": "rfu_overlap_heatmap",
       "namespace": "scrfu.pl",
       "result_type": "Axes",
-      "signature": "(data: 'RFUOverlapResult | pd.DataFrame', *, metric: 'str | None' = None, direction: 'str | None' = None, ax: 'Axes | None' = None) -> 'Axes'",
+      "signature": "(data: 'RFUOverlapResult | pd.DataFrame', *, metric: 'str | None' = None, direction: 'str | None' = None, ax: 'Axes | None' = None, cmap: 'Any' = None, norm: 'Any' = None, vmin: 'float | None' = None, vmax: 'float | None' = None, colorbar: 'bool' = True, cax: 'Axes | None' = None) -> 'Axes'",
       "stability": "stable"
     },
     {
@@ -474,7 +474,7 @@
       "name": "rfu_phenotype_heatmap",
       "namespace": "scrfu.pl",
       "result_type": "Axes",
-      "signature": "(coupling: 'pd.DataFrame', *, rfu_col: 'str' = 'rfu_label', phenotype_col: 'str' = 'phenotype', value_col: 'str' = 'phenotype_specific_proportion', top_n: 'int | None' = 50, min_prevalence: 'float' = 0.0, ax: 'Axes | None' = None) -> 'Axes'",
+      "signature": "(coupling: 'pd.DataFrame', *, rfu_col: 'str' = 'rfu_label', phenotype_col: 'str' = 'phenotype', value_col: 'str' = 'phenotype_specific_proportion', top_n: 'int | None' = 50, min_prevalence: 'float' = 0.0, ax: 'Axes | None' = None, cmap: 'Any' = None, norm: 'Any' = None, vmin: 'float | None' = None, vmax: 'float | None' = None, colorbar: 'bool' = True, cax: 'Axes | None' = None) -> 'Axes'",
       "stability": "stable"
     },
     {

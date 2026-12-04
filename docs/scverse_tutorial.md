@@ -1,6 +1,7 @@
 # Scirpy/AnnData/MuData workflow
 
-Start with the [synthetic native scverse tutorial](../examples/tutorial_scverse_native.py):
+Follow the [development clone/checkout/install route](visualization.md), then
+start with the [synthetic native scverse tutorial](../examples/tutorial_scverse_native.py):
 
 ```bash
 python -m pip install ".[scirpy,mudata,plotting]"
@@ -11,7 +12,10 @@ This executable example constructs synthetic AIRR and MuData objects. Its mock
 backend and `mock_RFU` labels test chain alignment, storage and cell summaries;
 they are not scientific assignments. For actual assignment, configure the
 external reference as described in [first real RFU run](first_real_rfu.md).
-Study notebooks are maintained separately from this software distribution.
+For genuine public cells, continue to the
+[128-cell reader notebook](public_scverse_notebook.md), which keeps verified
+saved assignments and optional fresh external-backend execution explicit.
+Restricted study notebooks and biological outputs remain separate.
 
 ```python
 import scanpy as sc

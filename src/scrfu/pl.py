@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+from copy import copy
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -44,8 +46,34 @@ def _heatmap(
     xlabel: str,
     ylabel: str,
     colorbar_label: str,
+    cmap: Any = None,
+    norm: Any = None,
+    vmin: float | None = None,
+    vmax: float | None = None,
+    colorbar: bool = True,
+    cax: Axes | None = None,
 ) -> Axes:
-    image = ax.imshow(table.to_numpy(dtype=float), aspect="auto", interpolation="nearest")
+    if cax is not None and (not colorbar or cax is ax or cax.figure is not ax.figure):
+        raise ValueError("cax requires colorbar=True and a separate Axes in the plot's figure.")
+    if norm is not None:
+        from matplotlib.cbook import CallbackRegistry
+        from matplotlib.colors import Normalize
+
+        if not isinstance(norm, Normalize):
+            raise ValueError("norm must be a Matplotlib Normalize instance.")
+        if vmin is not None or vmax is not None:
+            raise ValueError("Use norm or vmin/vmax, not both.")
+        norm = copy(norm)
+        norm.callbacks = CallbackRegistry(signals=["changed"])
+    image = ax.imshow(
+        table.to_numpy(dtype=float, na_value=np.nan),
+        aspect="auto",
+        interpolation="nearest",
+        cmap=cmap,
+        norm=norm,
+        vmin=vmin,
+        vmax=vmax,
+    )
     ax.set_title(title)
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
@@ -53,8 +81,23 @@ def _heatmap(
     ax.set_xticklabels(table.columns.astype(str), rotation=90)
     ax.set_yticks(np.arange(table.shape[0]))
     ax.set_yticklabels(table.index.astype(str))
-    ax.figure.colorbar(image, ax=ax, label=colorbar_label)
+    if colorbar:
+        ax.figure.colorbar(image, ax=ax, cax=cax, label=colorbar_label)
     return ax
+
+
+def _display_order(order: Sequence[Any] | None, observed: pd.Index, name: str) -> list[Any]:
+    if order is None:
+        return list(observed)
+    declared = pd.Index(list(order), tupleize_cols=False)
+    if (
+        not declared.is_unique
+        or len(declared) != len(observed)
+        or not observed.isin(declared).all()
+        or not declared.isin(observed).all()
+    ):
+        raise ValueError(f"{name} must list each displayed identifier exactly once.")
+    return list(declared)
 
 
 def _select_top_columns(table: pd.DataFrame, top_n: int) -> pd.DataFrame:
@@ -80,9 +123,21 @@ def rfu_bar(
     top_n: int = 20,
     normalize: bool = True,
     ax: Axes | None = None,
+    *,
+    palette: Mapping[Any, Any] | None = None,
+    rfu_order: Sequence[Any] | None = None,
+    group_order: Sequence[Any] | None = None,
+    legend: bool = True,
 ) -> Axes:
     """
     Plot a grouped bar chart of the most abundant RFUs across groups.
+
+    Optional orders are permutations of displayed identifiers after top-N
+    selection; they never add observations or change the complete assigned-row
+    normalization denominator. Palette keys are literal RFU identifiers and
+    must cover displayed RFUs (extra keys are allowed). Defaults retain pandas'
+    color cycle. Share an explicit palette with the VDJ plots for common colors.
+    ``legend=False`` permits a caller-managed figure legend. Return the plot Axes.
     """
     ax = _get_ax(ax)
     table = aggregate_rfu(adata, groupby=groupby, normalize=normalize)
@@ -92,11 +147,22 @@ def rfu_bar(
     if table.empty or table.shape[1] == 0:
         return _draw_empty(ax, "RFU abundance by group", ylabel)
 
-    table.plot(kind="bar", ax=ax)
+    table = table.loc[
+        _display_order(group_order, table.index, "group_order"),
+        _display_order(rfu_order, table.columns, "rfu_order"),
+    ]
+    options = {}
+    if palette is not None:
+        missing = [key for key in table.columns if key not in palette]
+        if missing:
+            raise ValueError(f"palette is missing displayed RFU identifiers: {missing!r}")
+        options["color"] = [palette[key] for key in table.columns]
+    table.plot(kind="bar", ax=ax, legend=legend, **options)
     ax.set_title("RFU abundance by group")
     ax.set_xlabel(groupby)
     ax.set_ylabel(ylabel)
-    ax.legend(title="RFU", frameon=False)
+    if legend:
+        ax.legend(title="RFU", frameon=False)
     return ax
 
 
@@ -106,9 +172,21 @@ def rfu_heatmap(
     top_n: int = 50,
     normalize: bool = True,
     ax: Axes | None = None,
+    *,
+    cmap: Any = None,
+    norm: Any = None,
+    vmin: float | None = None,
+    vmax: float | None = None,
+    colorbar: bool = True,
+    cax: Axes | None = None,
 ) -> Axes:
     """
     Plot a group-by-RFU heatmap for the most abundant RFUs.
+
+    Optional cmap/norm or vmin/vmax control comparable panels. The norm is copied;
+    supply explicit limits to share a scale. ``colorbar=False`` suppresses the
+    bar; cax optionally supplies a separate same-figure colorbar Axes. Default
+    scaling is still based on displayed values. Return the plot Axes.
     """
     ax = _get_ax(ax)
     table = aggregate_rfu(adata, groupby=groupby, normalize=normalize)
@@ -118,16 +196,20 @@ def rfu_heatmap(
     if table.empty or table.shape[1] == 0:
         return _draw_empty(ax, "RFU heatmap", ylabel)
 
-    im = ax.imshow(table.to_numpy(dtype=float), aspect="auto", interpolation="nearest")
-    ax.set_title("RFU heatmap")
-    ax.set_xlabel("RFU")
-    ax.set_ylabel(groupby)
-    ax.set_xticks(np.arange(table.shape[1]))
-    ax.set_xticklabels(table.columns, rotation=90)
-    ax.set_yticks(np.arange(table.shape[0]))
-    ax.set_yticklabels(table.index.astype(str))
-    ax.figure.colorbar(im, ax=ax, label="Proportion" if normalize else "Count")
-    return ax
+    return _heatmap(
+        table,
+        ax=ax,
+        title="RFU heatmap",
+        xlabel="RFU",
+        ylabel=groupby,
+        colorbar_label="Proportion" if normalize else "Count",
+        cmap=cmap,
+        norm=norm,
+        vmin=vmin,
+        vmax=vmax,
+        colorbar=colorbar,
+        cax=cax,
+    )
 
 
 def rfu_score_hist(adata: Any, bins: int = 50, ax: Axes | None = None) -> Axes:
@@ -164,8 +246,26 @@ def rfu_metric_heatmap(
     row_standardize: bool = False,
     value_label: str | None = None,
     ax: Axes | None = None,
+    cmap: Any = None,
+    norm: Any = None,
+    vmin: float | None = None,
+    vmax: float | None = None,
+    colorbar: bool = True,
+    cax: Axes | None = None,
 ) -> Axes:
-    """Plot RFUs by samples from a pseudobulk result or sample-by-RFU matrix."""
+    """Plot RFUs by samples from a pseudobulk result or sample-by-RFU matrix.
+
+    The DataFrame route can also display already prepared numeric summaries:
+    name its index/columns and set value_label to the actual observation/metric
+    units. Values are drawn transposed; top_n=None preserves all columns and
+    their order. This route does not calculate or reinterpret estimands.
+
+    Missing entries stay masked, including during row standardization. Observed
+    constant rows retain the historical zero z-score convention. A copied norm
+    or vmin/vmax supports shared scales; cmap accepts a name or colormap object.
+    colorbar=False suppresses the bar; cax composes it on separate same-figure
+    Axes. Defaults scale displayed values; return the supplied/new plot Axes.
+    """
     matrix = data.matrix.copy() if isinstance(data, RFUPseudobulkResult) else data.copy()
     if matrix.empty or matrix.shape[1] == 0:
         raise ValueError("RFU metric heatmap input is empty.")
@@ -180,7 +280,8 @@ def rfu_metric_heatmap(
     if row_standardize:
         means = table.mean(axis=1)
         deviations = table.std(axis=1, ddof=0).replace(0, np.nan)
-        table = table.sub(means, axis=0).div(deviations, axis=0).fillna(0.0)
+        observed = table.notna()
+        table = table.sub(means, axis=0).div(deviations, axis=0).fillna(0.0).where(observed)
     return _heatmap(
         table,
         ax=_get_ax(ax),
@@ -188,6 +289,12 @@ def rfu_metric_heatmap(
         xlabel=str(matrix.index.name or "sample"),
         ylabel=str(matrix.columns.name or "RFU"),
         colorbar_label=value_label or ("Row z-score" if row_standardize else "Value"),
+        cmap=cmap,
+        norm=norm,
+        vmin=vmin,
+        vmax=vmax,
+        colorbar=colorbar,
+        cax=cax,
     )
 
 
@@ -197,8 +304,18 @@ def rfu_overlap_heatmap(
     metric: str | None = None,
     direction: str | None = None,
     ax: Axes | None = None,
+    cmap: Any = None,
+    norm: Any = None,
+    vmin: float | None = None,
+    vmax: float | None = None,
+    colorbar: bool = True,
+    cax: Axes | None = None,
 ) -> Axes:
-    """Plot a square RFU overlap matrix with explicit similarity/distance labeling."""
+    """Plot a square RFU overlap matrix with explicit similarity/distance labeling.
+
+    cmap, a copied norm or vmin/vmax, colorbar and same-figure cax follow
+    rfu_metric_heatmap. Return the plot Axes; values are not recalculated.
+    """
     if isinstance(data, RFUOverlapResult):
         matrix = data.matrix.copy()
         metric = data.metric
@@ -219,6 +336,12 @@ def rfu_overlap_heatmap(
         xlabel="Sample",
         ylabel="Sample",
         colorbar_label=direction.title(),
+        cmap=cmap,
+        norm=norm,
+        vmin=vmin,
+        vmax=vmax,
+        colorbar=colorbar,
+        cax=cax,
     )
 
 
@@ -272,16 +395,29 @@ def rfu_phenotype_heatmap(
     top_n: int | None = 50,
     min_prevalence: float = 0.0,
     ax: Axes | None = None,
+    cmap: Any = None,
+    norm: Any = None,
+    vmin: float | None = None,
+    vmax: float | None = None,
+    colorbar: bool = True,
+    cax: Axes | None = None,
 ) -> Axes:
-    """Plot RFU-by-phenotype coupling values from the long-form result table."""
+    """Plot RFU-by-phenotype coupling values from the long-form result table.
+
+    Absent or null combinations remain masked, not zero. Supply explicit zero
+    rows when the preparation establishes observed zero support. The historical
+    prevalence filter still counts positive values over all displayed phenotypes.
+    cmap, a copied norm or vmin/vmax, colorbar and same-figure cax follow
+    rfu_metric_heatmap. Return the plot Axes.
+    """
     required = [rfu_col, phenotype_col, value_col]
     missing = [column for column in required if column not in coupling]
     if missing:
         raise ValueError(f"RFU phenotype heatmap input is missing columns: {missing}")
     if coupling.empty:
         raise ValueError("RFU phenotype heatmap input is empty.")
-    table = coupling.pivot(index=rfu_col, columns=phenotype_col, values=value_col).fillna(0.0)
-    prevalence = (table > 0).mean(axis=1)
+    table = coupling.pivot(index=rfu_col, columns=phenotype_col, values=value_col)
+    prevalence = (table > 0).fillna(False).mean(axis=1)
     table = table.loc[prevalence >= min_prevalence]
     if top_n is not None:
         if top_n < 1:
@@ -298,6 +434,12 @@ def rfu_phenotype_heatmap(
         xlabel=phenotype_col,
         ylabel="RFU",
         colorbar_label=value_col,
+        cmap=cmap,
+        norm=norm,
+        vmin=vmin,
+        vmax=vmax,
+        colorbar=colorbar,
+        cax=cax,
     )
 
 
@@ -563,8 +705,20 @@ def regulatory_evidence_heatmap(
     result: RegulatoryTriangulationResult,
     *,
     ax: Axes | None = None,
+    cmap: Any = None,
+    norm: Any = None,
+    vmin: float | None = None,
+    vmax: float | None = None,
+    colorbar: bool = True,
+    cax: Axes | None = None,
 ) -> Axes:
-    """Plot RFUs × observed evidence types; RFU-level unions may span variants."""
+    """Plot RFUs × observed evidence types; RFU-level unions may span variants.
+
+    cmap, a copied norm or vmin/vmax, colorbar and same-figure cax follow
+    rfu_metric_heatmap. Explicit vmin=0, vmax=1 shares binary scales across
+    panels. Zero means no observed support in supplied evidence, not a negative
+    association test. Return the plot Axes.
+    """
     ax = _get_ax(ax)
     matrix = _regulatory_matrix(result)
     if matrix.empty:
@@ -576,6 +730,12 @@ def regulatory_evidence_heatmap(
         xlabel="Evidence type",
         ylabel="RFU",
         colorbar_label="Observed (0/1)",
+        cmap=cmap,
+        norm=norm,
+        vmin=vmin,
+        vmax=vmax,
+        colorbar=colorbar,
+        cax=cax,
     )
 
 

@@ -18,7 +18,10 @@ release is implied by these source documents.
    first_real_rfu
    configuration
    scverse_tutorial
+   public_scverse_notebook
    visualization
+   publication_figures
+   software_contribution
    saved_assignment_plots
    vdj_api_review
    scirpy_interoperability_scope

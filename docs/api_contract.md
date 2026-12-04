@@ -21,8 +21,16 @@ colorbar and rasterization controls. Its default categorical palette now uses
 the complete prepared input before display selection; subset/highlight default
 colors intentionally change to match full-input colors. Explicit palettes keep
 their specified colors. Numeric RFU IDs remain categorical by default. Only this
-entry in the unreleased 0.5 API snapshot changes; historical 0.4 snapshots and the
-five previously disclosed unrelated signature/default discrepancies are retained.
+entry changed in the UMAP update. The present composition update changes only
+six further plotting signatures in the unreleased 0.5 snapshot: `rfu_bar`,
+`rfu_heatmap`, `rfu_metric_heatmap`, `rfu_overlap_heatmap`,
+`rfu_phenotype_heatmap` and `regulatory_evidence_heatmap`. Historical 0.4
+snapshots and the five previously disclosed unrelated signature/default
+discrepancies are retained (`doctor_report` and four RFU wrapper-path defaults).
+See [composition contracts](publication_figures.md): all additions are
+keyword-only, with existing parameter defaults retained. The intentional
+correctness change preserves unknown phenotype entries and standardized metric
+entries as masked rather than drawing them as observed zero.
 
 ## Native Scirpy API (`scrfu.tl.assign_rfu`)
 
