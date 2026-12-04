@@ -7,6 +7,7 @@ import json
 import runpy
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -163,3 +164,72 @@ def test_saved_assignments_invalid_identifiers_fail_before_export(example, tmp_p
     with pytest.raises(ValueError):
         example["run"](source, out, sample_order=["0", "1"], donor="synthetic_subject")
     assert not out.exists()
+
+
+@pytest.mark.parametrize("observed_after", [True, False])
+def test_saved_observed_zero_and_unavailable_visits(example, tmp_path, monkeypatch, observed_after):
+    rows = _compound_rows().assign(
+        donor="d1",
+        cdr3aa="CAAF",
+        v_call="TRBV1",
+        rfu_label="RFU1",
+        reference_identity="ref_A",
+        time=["before", "after"],
+        pass_thr=[True, False],
+    )
+    if not observed_after:
+        rows = rows.iloc[:1]
+    source, out = tmp_path / "saved.tsv", tmp_path / "views"
+    rows.to_csv(source, sep="\t", index=False)
+    captured = []
+    prepare = scrfu.tl.prepare_rfu_longitudinal_presence
+
+    def capture(*args, **kwargs):
+        result = prepare(*args, **kwargs)
+        captured.append(result)
+        return result
+
+    monkeypatch.setattr(scrfu.tl, "prepare_rfu_longitudinal_presence", capture)
+    manifest = example["run"](source, out, sample_order=["before", "after"], donor="d1")
+    result = captured[0]
+    assert result.observed.loc["d1"].tolist() == [True, observed_after]
+    assert result.denominators.loc["d1", "before"] == 1
+    assert result.matrices["d1"].iloc[0, 0] == 1
+    if observed_after:
+        assert result.denominators.loc["d1", "after"] == 0
+        assert result.matrices["d1"].iloc[0, 1] == 0
+        assert result.presence_flows.set_index("status").identities.to_dict() == {
+            "First only": 1,
+            "Both": 0,
+            "Last only": 0,
+        }
+        assert result.presence_flows.denominator.eq(1).all()
+    else:
+        assert np.isnan(result.denominators.loc["d1", "after"])
+        assert np.isnan(result.matrices["d1"].iloc[0, 1])
+        assert result.presence_flows.empty
+    assert result.audit["reference_policy"]["status"] == "shared_reference"
+    assert manifest["observation_design"]["observed_combinations"] == len(rows)
+    observed = pd.read_csv(out / "presence_observed_samples.tsv", sep="\t")
+    assert observed[["before", "after"]].iloc[0].tolist() == [True, observed_after]
+    excluded = pd.read_csv(out / "selection_exclusions.tsv", sep="\t", dtype=str)
+    assert excluded.input_row_id.tolist() == (["02"] if observed_after else [])
+    design = pd.read_csv(out / "observed_design.tsv", sep="\t")
+    assert design.time.tolist() == (["before", "after"] if observed_after else ["before"])
+    import matplotlib.pyplot as plt
+
+    ax = scrfu.pl.rfu_longitudinal_presence(result, measure="abundance", normalize=True)
+    assert np.ma.getmaskarray(ax.collections[0].get_array()).ravel().tolist() == [False, True]
+    plt.close(ax.figure)
+
+
+@pytest.mark.parametrize("column", ["donor", "time"])
+def test_saved_observed_design_validates_rejected_rows(example, tmp_path, column):
+    rows = _compound_rows().assign(reference_identity="ref_A", pass_thr=[True, False])
+    rows.loc[1, column] = " "
+    source = tmp_path / "saved.tsv"
+    rows.to_csv(source, sep="\t", index=False)
+    with pytest.raises(ValueError, match="Observed design"):
+        example["run"](
+            source, tmp_path / "views", sample_order=["0", "1"], donor="synthetic_subject"
+        )

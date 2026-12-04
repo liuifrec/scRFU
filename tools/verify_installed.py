@@ -52,6 +52,19 @@ def main():
         )
         result = scrfu.tl.prepare_rfu_membership(simple)
         assert len(result.edges) == 1
+        embedding = scrfu.tl.prepare_rfu_embedding(
+            coordinates=[[0, 1]],
+            cell_ids=["invented_cell"],
+            metadata=simple.assign(saved_score=1).set_index("cell_id"),
+        )
+        assert "matplotlib" not in sys.modules
+        for options in [{}, {"color": "saved_score", "color_mode": "continuous"}]:
+            try:
+                scrfu.pl.rfu_umap(embedding, **options)
+            except ImportError as exc:
+                assert "plotting" in str(exc)
+            else:
+                raise AssertionError("UMAP drawing requires the optional plotting extra")
         longitudinal = pd.concat([simple, simple.assign(cell_id="another_invented_cell")])
         longitudinal["sample"] = ["before", "after"]
         longitudinal["reference_identity"] = ["reference_A", "reference_B"]

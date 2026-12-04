@@ -16,6 +16,14 @@ Independent sequence/clonotype identifiers do not require an RFU reference.
 See [the exact policy and audit contract](visualization.md) and the
 [six public visualization result types](api/results.rst).
 
+`pl.rfu_umap` adds keyword-only category-schema, continuous-color, legend,
+colorbar and rasterization controls. Its default categorical palette now uses
+the complete prepared input before display selection; subset/highlight default
+colors intentionally change to match full-input colors. Explicit palettes keep
+their specified colors. Numeric RFU IDs remain categorical by default. Only this
+entry in the unreleased 0.5 API snapshot changes; historical 0.4 snapshots and the
+five previously disclosed unrelated signature/default discrepancies are retained.
+
 ## Native Scirpy API (`scrfu.tl.assign_rfu`)
 
 Primary current input is a canonical receptor DataFrame, AnnData containing the

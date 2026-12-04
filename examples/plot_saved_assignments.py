@@ -103,6 +103,19 @@ def run(
     record_ids = rows["input_row_id"]
     if record_ids.str.strip().eq("").any() or record_ids.duplicated().any():
         raise ValueError("Saved assignments require unique non-blank input_row_id values.")
+    # An input visit remains observed even if no row survives saved qualification.
+    # Never derive a design from sample_order or a donor/sample Cartesian product.
+    for column in {donor_col, sample_col}:
+        if rows[column].isna().any() or rows[column].str.strip().eq("").any():
+            raise ValueError(f"Observed design requires non-blank {column!r} identifiers.")
+    observed_design = rows[[donor_col, sample_col]].drop_duplicates().copy()
+    design_audit = {
+        "source": "distinct donor/sample pairs in original saved input before chain/qualification filtering",
+        "donor_col": donor_col,
+        "sample_col": sample_col,
+        "observed_combinations": len(observed_design),
+        "output": "observed_design.tsv",
+    }
     # No inferred score threshold, productivity filter, primary chain, or reference.
     data = scrfu.tl.prepare_receptor_plot_data(
         rows,
@@ -121,6 +134,7 @@ def run(
         sample_order=sample_order,
         donor_col=donor_col,
         identity_cols=identity_cols,
+        sample_metadata=observed_design,
     )
     if donor not in presence.matrices:
         raise ValueError("The display donor is absent after the declared filters.")
@@ -173,6 +187,7 @@ def run(
     ].copy()
     excluded["reason"] = "excluded by declared chain/saved-qualification selection"
     tables = {
+        "observed_design.tsv": observed_design,
         "selection_exclusions.tsv": excluded,
         "vj_literal_pairs.tsv": usage.literal_pairs,
         "v_counts.tsv": indexed(usage.v_counts),
@@ -221,6 +236,7 @@ def run(
         table.to_csv(outdir / name, sep="\t", index=False)
         outputs[name] = {"sha256": _sha256(outdir / name), "rows": len(table)}
     audits = {
+        "observation_design": design_audit,
         "preparation": data.audit,
         "vj_usage": usage.audit,
         "spectratype": spectrum.audit,
@@ -252,6 +268,7 @@ def run(
             )
         },
         "reference_policy": presence.audit["reference_policy"],
+        "observation_design": design_audit,
         "display": {"donor": donor, "max_identities": max_identities},
         "sample_order": list(presence.sample_order),
         "assignment_executed": False,

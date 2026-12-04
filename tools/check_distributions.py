@@ -95,6 +95,13 @@ def main():
                 env=env,
                 check=True,
             )
+            shutil.copy2(root / "examples/umap_composition.py", outside / "umap_composition.py")
+            subprocess.run(
+                [str(python), "umap_composition.py", "--outdir", "umap-review"],
+                cwd=outside,
+                env=env,
+                check=True,
+            )
             subprocess.run(
                 [
                     str(python),
@@ -107,7 +114,7 @@ def main():
             )
             subprocess.run([str(python), "-m", "pip", "check"], check=True, env=env)
             print(
-                f"PASS: {artifact.name}: core-only then plotting-extra gallery and saved-assignment example outside checkout",
+                f"PASS: {artifact.name}: core-only then plotting-extra gallery, saved-assignment and UMAP composition examples outside checkout",
                 flush=True,
             )
 
