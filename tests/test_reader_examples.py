@@ -2,6 +2,7 @@
 
 import json
 import runpy
+from contextlib import nullcontext
 from pathlib import Path
 
 import numpy as np
@@ -171,7 +172,8 @@ def test_reader_saved_mode_with_modality_local_mudata_metadata(native_example):
     import mudata as md
 
     module, source, saved, manifest_path, _, _ = native_example
-    with md.set_options(pull_on_update=False):
+    options = getattr(md, "set_options", None)
+    with options(pull_on_update=False) if options else nullcontext():
         data, _ = module["load_example"](
             source, mode="saved", saved=saved, saved_manifest=manifest_path
         )

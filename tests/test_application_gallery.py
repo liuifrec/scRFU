@@ -3,6 +3,7 @@
 import hashlib
 import json
 import runpy
+from contextlib import nullcontext
 from pathlib import Path
 
 import numpy as np
@@ -20,11 +21,20 @@ def gallery(monkeypatch):
     return runpy.run_path(str(examples / "application_gallery.py"))
 
 
-def test_five_applications_export_independently_known_quantities(gallery, tmp_path):
+@pytest.mark.parametrize("legacy_option_present", [True, False])
+def test_five_applications_export_independently_known_quantities(
+    gallery, tmp_path, monkeypatch, legacy_option_present
+):
     pytest.importorskip("scirpy")
     md = pytest.importorskip("mudata")
     out = tmp_path / "applications"
-    manifest = gallery["render_gallery"](out)
+    # On 0.3 emulate 0.4's default while removing its retired public option.
+    # On actual 0.4 the same numerical assertions run against the native default.
+    options = getattr(md, "set_options", None)
+    with options(pull_on_update=False) if options else nullcontext():
+        if not legacy_option_present and options:
+            monkeypatch.delattr(md, "set_options")
+        manifest = gallery["render_gallery"](out)
     assert manifest["synthetic"] is True
     assert len(manifest["applications"]) == 5
     for application in ["native", "sequence", "longitudinal", "context", "regulatory"]:
@@ -38,10 +48,11 @@ def test_five_applications_export_independently_known_quantities(gallery, tmp_pa
         return pd.read_csv(out / f"{name}.tsv", sep="\t")
 
     assert table("native_abundance").filter(like="mock_RFU").to_numpy().sum() == 4
-    with md.set_options(pull_on_update=False):
+    with options(pull_on_update=False) if options else nullcontext():
         native = md.read_h5mu(out / "synthetic_native/synthetic_scverse_tutorial.h5mu")
         assert native.mod["airr"].obs.scrfu_threshold_pass.sum() == 4
         assert "scrfu_rfu_label" not in native.obs  # No reliance on automatic pulling.
+        assert "airr:scrfu_rfu_label" not in native.obs
         assert scrfu.tl.validate_scrfu_schema(native)["status"] == "ok"
     assert table("sequence_vj_denominators").cells.tolist() == [7, 5]
     assert table("sequence_v_counts")["Other V"].tolist() == [0, 4]

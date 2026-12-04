@@ -47,6 +47,8 @@ None originated in scRFU or the plotting changes. Counts are specific to that
 environment/run, not a warning-free guarantee. They remain visible. The gallery
 and a focused reader test explicitly exercise modality-local MuData metadata;
 no global option, dependency warning filter or scientific default is changed.
+MuData 0.4 removed `set_options`; the gallery handles that native default as
+well as the explicit 0.3 transition option, with identical numerical assertions.
 Upstream upgrades should continue to be tested against storage/reload contracts.
 
 On 2026-12-04, both Figshare article and v2 API metadata returned null license

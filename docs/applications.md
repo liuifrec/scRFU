@@ -69,8 +69,10 @@ scrfu.pl.rfu_umap(mdata.mod['airr'], color='scrfu_rfu_label', ax=ax)
 The bars count qualified unambiguous cells, not chains or RNA reads. All eight
 source chains survive save/reload. Real data can include ambiguous, unqualified
 and ineligible cells; use the reader notebook's complete coverage denominator.
-The gallery explicitly scopes `mudata.set_options(pull_on_update=False)` to
-exercise modality-local metadata; scRFU does not change the global option.
+On MuData 0.3 the gallery scopes `mudata.set_options(pull_on_update=False)` to
+exercise modality-local metadata. MuData 0.4 removed that transition option;
+the gallery uses its native default and records this in the manifest. scRFU
+does not change a global option. Both paths retain the same quantitative checks.
 
 ## 2. RFU sequence and repertoire characterization
 

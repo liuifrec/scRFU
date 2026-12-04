@@ -7,6 +7,9 @@
   Improve installation/tutorial/API/citation navigation; document upstream
   warnings, external license requirements and a proposed author release checklist.
   Test modality-local MuData metadata without changing package defaults.
+- Handle both MuData 0.3's explicit metadata-propagation option and MuData 0.4's
+  native default in the application gallery, without calling the removed option
+  or changing assignment/plotting quantities.
 
 - Add shared colormap/normalization, optional colorbars and caller-owned colorbar
   axes to the existing abundance, metric, overlap, phenotype and regulatory

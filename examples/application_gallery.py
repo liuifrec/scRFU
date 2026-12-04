@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import platform
+from contextlib import nullcontext
 from importlib.metadata import distribution, version
 from pathlib import Path
 from types import SimpleNamespace
@@ -348,9 +349,10 @@ def render_gallery(outdir: Path):
     if not Path(scrfu.__file__).resolve().is_relative_to(Path(package.locate_file("")).resolve()):
         raise RuntimeError("Use non-editable installed scRFU, without source-path injection.")
     outdir.mkdir(parents=True, exist_ok=False)
-    # Explicitly exercise MuData's future modality-local metadata behavior. This
-    # scoped option neither suppresses warnings nor changes package defaults.
-    with md.set_options(pull_on_update=False):
+    # MuData 0.3 exposes this transition option; 0.4 uses modality-local metadata
+    # by default and removed set_options. Never require the removed interface.
+    legacy_options = getattr(md, "set_options", None)
+    with legacy_options(pull_on_update=False) if legacy_options else nullcontext():
         saved = run(outdir / "synthetic_native")
         native = md.read_h5mu(saved)
     plt.close("all")  # The reused offline tutorial also creates a Scanpy figure.
@@ -363,6 +365,9 @@ def render_gallery(outdir: Path):
             for name in ["scrfu", "pandas", "numpy", "matplotlib", "anndata", "mudata", "scirpy"]
         },
         "python": platform.python_version(),
+        "mudata_metadata_mode": "explicit pull_on_update=False"
+        if legacy_options
+        else "library default; legacy option unavailable",
         "assignment": "explicit mock backend in offline native tutorial only; no real RFU execution",
         "source_commit": json.loads(package.read_text("direct_url.json") or "{}")
         .get("vcs_info", {})

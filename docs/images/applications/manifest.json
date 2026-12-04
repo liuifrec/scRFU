@@ -23,7 +23,7 @@
     "svg.hashsalt": "scrfu-five-applications-synthetic"
   },
   "script_hashes": {
-    "application_gallery.py": "4f15250b0a24ace344a9c07e8c56d0ce4b83df4ce2c808042a89a3e40257ac5c",
+    "application_gallery.py": "c8db806c1ff7394cda3d420e33301ae55c736d8f25636751f83f0d9a7b40199b",
     "vdj_plotting.py": "ef579edc7e9551ccec2c7086074e275b5aa9ce22d536b24dc674964ea1b53e8d",
     "umap_composition.py": "74bab22bf8674bb17bab844ce96c2f14404b0bea2de0ce84afd3fc34187906a7",
     "tutorial_scverse_native.py": "a1f38edf14ddd3bb3e289b7d3df6610e3e6d0153ac7f38b7a772afcc9bda2412"
@@ -447,5 +447,6 @@
         "stored_sha256": "30e7eb0659c0918f272257be7278f46cfc9d90c9e5197e6dd82bbc012ea42689"
       }
     }
-  }
+  },
+  "mudata_metadata_mode": "explicit pull_on_update=False"
 }
