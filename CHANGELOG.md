@@ -2,6 +2,28 @@
 
 ## 0.5.0.dev0 — unreleased
 
+- Organize five applications into a reusable synthetic gallery/notebook with
+  editable figures, exported counts/audits and independent expected quantities.
+  Improve installation/tutorial/API/citation navigation; document upstream
+  warnings, external license requirements and a proposed author release checklist.
+  Test modality-local MuData metadata without changing package defaults.
+- Handle both MuData 0.3's explicit metadata-propagation option and MuData 0.4's
+  native default in the application gallery, without calling the removed option
+  or changing assignment/plotting quantities.
+
+- Add shared colormap/normalization, optional colorbars and caller-owned colorbar
+  axes to the existing abundance, metric, overlap, phenotype and regulatory
+  heatmaps. Add explicit palette/order and optional legend to abundance bars.
+  Existing parameter defaults, units and Axes returns remain unchanged.
+- Correct two missing-value displays: absent/unknown phenotype combinations and
+  unknown metric entries after row standardization stay masked instead of being
+  silently shown as zero. Explicit observed zeros remain zero.
+- Add an output-free public scverse reader notebook with separately acquired
+  genuine data, verified saved-assignment mode and explicit optional external
+  RFU execution. Include synthetic saved-summary figure recipes and a factual
+  contribution/attribution guide. No biological inputs, results or models are
+  redistributed; published v0.4.1 and historical analyses remain unchanged.
+
 - Stabilize `pl.rfu_umap` categorical colors against the complete prepared input
   before display/highlight selection; explicit palettes retain their colors.
   Add an ordered category schema, opt-in continuous saved-score colors with

@@ -8,6 +8,13 @@ summaries support repeated-measures comparisons without imputing missing visits.
 User-supplied RFU-QTL, eQTL, caQTL and GWAS tables provide descriptive evidence
 integration; shared variants do not establish colocalization or causality.
 
+Start here: [Install](#installation) ·
+[First genuine tutorial](docs/public_scverse_notebook.md) ·
+[Five applications](docs/applications.md) ·
+[API reference](docs/api/index.rst) · [Citation](docs/versioning.md).
+
+## Installation
+
 The published software version is **0.4.1**; this checkout is
 **0.5.0.dev0 (unreleased)**. The five V(D)J plotting APIs below are development
 features and are not present in v0.4.1. With Python 3.10+ and Git installed,
@@ -39,6 +46,10 @@ external. Set `RFU_DIR` or pass `rfu_dir` / `--rfu-dir`. `scrfu doctor --verbose
 reports the selected wrapper, hashes, R executable and external assets.
 
 - [Single-cell workflow](docs/scverse_tutorial.md)
+- [Reader notebook using public cells: verified saved or explicit external-backend mode](docs/public_scverse_notebook.md)
+- [Composing saved scientific summaries](docs/publication_figures.md)
+- [Software contribution and upstream attribution](docs/software_contribution.md)
+- [Publication release review and access requirements](docs/release_review_0.5.md)
 - [Configuration and wrapper overrides](docs/configuration.md)
 - [Regulatory evidence and missing-value contract](docs/regulatory_triangulation.md)
 - [Current status and historical records](docs/current_status.md)
@@ -117,3 +128,24 @@ complete quantitative exports and a hashed manifest. It runs no RFU assignment.
 RFU-label presence requires compatible reference identifiers, or explicitly
 reference-qualified identities; missing legacy reference metadata is reported
 as unverified. See the [reference policy](docs/visualization.md#ordered-presence-plrfu_longitudinal_presence).
+
+## Application gallery
+
+[Five reproducible applications](docs/applications.md) connect native scverse
+annotation, sequence/repertoire characterization, longitudinal measurement,
+supplied transcriptional context and regulatory-QTL evidence. Each page section
+explains inputs, public API code, count units and interpretation; a runnable
+notebook and script export editable PDF/SVG, PNG, source tables and audits.
+
+| Native scverse | Receptor/RFU characterization |
+| --- | --- |
+| ![Four synthetic cells with native chain-aligned mock assignments.](docs/images/applications/native.png) | ![Synthetic V calls, spectratypes and observed-identity membership.](docs/images/applications/sequence.png) |
+| Longitudinal measurement | Regulatory evidence |
+| ![Observed-AA-plus-V versus RFU presence in one invented donor.](docs/images/applications/longitudinal.png) | ![Different invented variants support different molecular layers of one RFU.](docs/images/applications/regulatory.png) |
+
+All gallery previews are **synthetic**. The [transcriptional-context application](docs/applications.md#4-single-cell-transcriptional-context) also uses invented
+coordinates and labels. For real cells and original RNA coordinates, use the
+[public reader notebook](docs/public_scverse_notebook.md): acquire the documented
+source and either a matching verified saved assignment/manifest or an authorized
+external RFU backend. There is no silent mock fallback. Biological data, executed
+biological notebooks and upstream model assets are excluded from the distribution.

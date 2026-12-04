@@ -6,6 +6,47 @@ checkout with its environment active; the released v0.4.1 lacks the new V(D)J AP
 Unpublished local changes must be installed from their reviewed local source,
 not from an unpushed remote ref.
 
+## Five-application gallery
+
+`application_gallery.ipynb` and `application_gallery.py` reuse the existing native,
+VDJ and UMAP synthetic examples. All inputs and figures are invented. With
+`.[scirpy,mudata,plotting]` installed non-editably:
+
+```bash
+python examples/application_gallery.py --outdir /tmp/scrfu-applications
+```
+
+Keep the three sibling helper scripts named in [the gallery walkthrough](../docs/applications.md)
+beside a copied script/notebook when running outside the checkout. The output
+contains five PDF/SVG/PNG figures, prepared TSVs and a hashed manifest. The native
+section explicitly invokes the offline tutorial's mock backend; other sections
+only prepare and draw supplied synthetic records. No real data or RFU download
+is needed. The public-cell notebook below is a separate genuine-data route.
+
+## Public-cell reader notebook
+
+`public_scverse.ipynb` and sibling `public_scverse.py` demonstrate 128 genuine
+public cells, native AIRR/MuData structure, assignment coverage, saved RNA
+coordinates, RFU summaries and save/reload checks. Follow the
+[complete acquisition and execution walkthrough](../docs/public_scverse_notebook.md).
+Saved mode verifies matching source/result manifests and executes no backend.
+Fresh mode explicitly requires the external RFU R checkout; it never falls back
+to mocks. The committed notebook has no outputs or embedded biological data.
+
+## Saved-summary publication panels
+
+`publication_panels.py` composes one donor-paired metric view and one conditional
+regulatory-evidence view using existing public Axes APIs. Inputs in the script
+are entirely synthetic; no metrics or QTL searches are computed. It exports
+PDF/SVG/PNG, source values/denominators and a hashed manifest:
+
+```bash
+python examples/publication_panels.py --outdir /tmp/scrfu-publication-panels
+```
+
+See [units, source requirements and composition controls](../docs/publication_figures.md)
+before adapting the recipe to a local approved table.
+
 ## Synthetic V(D)J gallery
 
 `vdj_plotting.py` creates invented cells, coordinates and mock assignments, then

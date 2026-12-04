@@ -1,0 +1,452 @@
+{
+  "synthetic": true,
+  "software": {
+    "scrfu": "0.5.0.dev0",
+    "pandas": "2.3.3",
+    "numpy": "2.2.6",
+    "matplotlib": "3.10.9",
+    "anndata": "0.11.4",
+    "mudata": "0.3.10",
+    "scirpy": "0.22.4"
+  },
+  "python": "3.10.20",
+  "assignment": "explicit mock backend in offline native tutorial only; no real RFU execution",
+  "source_commit": "unknown",
+  "reference": "invented namespaces only; not a biological RFU reference",
+  "style": {
+    "font.size": 8,
+    "axes.titlesize": 9,
+    "figure.titlesize": 10,
+    "legend.fontsize": 7,
+    "pdf.fonttype": 42,
+    "svg.fonttype": "none",
+    "svg.hashsalt": "scrfu-five-applications-synthetic"
+  },
+  "script_hashes": {
+    "application_gallery.py": "c8db806c1ff7394cda3d420e33301ae55c736d8f25636751f83f0d9a7b40199b",
+    "vdj_plotting.py": "ef579edc7e9551ccec2c7086074e275b5aa9ce22d536b24dc674964ea1b53e8d",
+    "umap_composition.py": "74bab22bf8674bb17bab844ce96c2f14404b0bea2de0ce84afd3fc34187906a7",
+    "tutorial_scverse_native.py": "a1f38edf14ddd3bb3e289b7d3df6610e3e6d0153ac7f38b7a772afcc9bda2412"
+  },
+  "applications": {
+    "native": {
+      "audit": {
+        "schema_validation": {
+          "status": "ok",
+          "schema_version": "1.0",
+          "observation_count": 4,
+          "chain_count": 8,
+          "reference_identity": "sha256:dfac12dd5ba89d39f8226b6e9bd346e4ef258ea3089c388e5aac28581a821494",
+          "airr_key": "airr",
+          "key_added": "scrfu"
+        },
+        "assignment_backend": "synthetic mock only"
+      },
+      "figure_inches": [
+        7.1,
+        3.4
+      ],
+      "tables": [
+        "cell_summary",
+        "abundance"
+      ]
+    },
+    "sequence": {
+      "audit": {
+        "preparation": {
+          "source": "table",
+          "input_rows": 12,
+          "after_chain_filter": 12,
+          "after_productivity_filter": 12,
+          "selected_rows": 12,
+          "selected_cells": 12,
+          "selected_row_weight": 12.0,
+          "unit": "cell",
+          "identity_cols": [],
+          "chain": "TRB",
+          "productive_only": true,
+          "multi_chain": "error",
+          "primary_col": null,
+          "qualified_only": true,
+          "qualification_col": "pass_thr",
+          "read_count_col": null,
+          "metadata_precedence": "receptor columns retained; only additional metadata columns joined"
+        },
+        "vj": {
+          "source": "table",
+          "input_rows": 12,
+          "after_chain_filter": 12,
+          "after_productivity_filter": 12,
+          "selected_rows": 12,
+          "selected_cells": 12,
+          "selected_row_weight": 12.0,
+          "unit": "cell",
+          "identity_cols": [],
+          "chain": "TRB",
+          "productive_only": true,
+          "multi_chain": "error",
+          "primary_col": null,
+          "qualified_only": true,
+          "qualification_col": "pass_thr",
+          "read_count_col": null,
+          "metadata_precedence": "receptor columns retained; only additional metadata columns joined",
+          "groupby": "rfu_label",
+          "top_n": 2,
+          "denominator": "all selected observations in each group, including missing/Other calls",
+          "missing_columns": [],
+          "v_mapping": {
+            "TRBV1": "TRBV1",
+            "TRBV2": "TRBV2",
+            "TRBV3": "Other V",
+            "TRBV4": "Other V"
+          },
+          "j_mapping": {
+            "TRBJ1-1": "TRBJ1-1",
+            "TRBJ2-1": "TRBJ2-1",
+            "TRBJ2-3": "Other J"
+          }
+        },
+        "spectratype": {
+          "source": "table",
+          "input_rows": 12,
+          "after_chain_filter": 12,
+          "after_productivity_filter": 12,
+          "selected_rows": 12,
+          "selected_cells": 12,
+          "selected_row_weight": 12.0,
+          "unit": "receptor",
+          "identity_cols": [
+            "cdr3aa",
+            "v_call"
+          ],
+          "chain": "TRB",
+          "productive_only": true,
+          "multi_chain": "all",
+          "primary_col": null,
+          "qualified_only": true,
+          "qualification_col": "pass_thr",
+          "read_count_col": null,
+          "metadata_precedence": "receptor columns retained; only additional metadata columns joined",
+          "sequence_col": "cdr3aa",
+          "invalid": "error",
+          "groupby": "rfu_label",
+          "denominator": "valid sequence weight within group; exclusions and input denominator returned separately"
+        },
+        "membership": {
+          "source": "table",
+          "input_rows": 12,
+          "after_chain_filter": 12,
+          "after_productivity_filter": 12,
+          "selected_rows": 12,
+          "selected_cells": 12,
+          "selected_row_weight": 12.0,
+          "unit": "cell",
+          "identity_cols": [],
+          "chain": "TRB",
+          "productive_only": true,
+          "multi_chain": "error",
+          "primary_col": null,
+          "qualified_only": true,
+          "qualification_col": "pass_thr",
+          "read_count_col": null,
+          "metadata_precedence": "receptor columns retained; only additional metadata columns joined",
+          "excluded_unassigned_weight": 0.0,
+          "observed_identities": 5,
+          "assigned_rows": 12,
+          "allow_multiple_rfus": false,
+          "edge_definition": "confirmed assignment membership; no sequence or functional distance"
+        }
+      },
+      "figure_inches": [
+        7.1,
+        5.0
+      ],
+      "tables": [
+        "v_counts",
+        "vj_literal_pairs",
+        "vj_denominators",
+        "spectratype_counts",
+        "spectratype_denominators",
+        "spectratype_exclusions",
+        "spectratype_bins",
+        "spectratype_input_denominators",
+        "membership_receptors",
+        "membership_rfus",
+        "membership_edges"
+      ]
+    },
+    "longitudinal": {
+      "audit": {
+        "receptor": {
+          "source": "table",
+          "input_rows": 12,
+          "after_chain_filter": 12,
+          "after_productivity_filter": 12,
+          "selected_rows": 12,
+          "selected_cells": 12,
+          "selected_row_weight": 12.0,
+          "unit": "cell",
+          "identity_cols": [
+            "cdr3aa",
+            "v_call"
+          ],
+          "chain": "TRB",
+          "productive_only": true,
+          "multi_chain": "error",
+          "primary_col": null,
+          "qualified_only": true,
+          "qualification_col": "pass_thr",
+          "read_count_col": null,
+          "metadata_precedence": "receptor columns retained; only additional metadata columns joined",
+          "preparation_audit": {
+            "source": "table",
+            "input_rows": 12,
+            "after_chain_filter": 12,
+            "after_productivity_filter": 12,
+            "selected_rows": 12,
+            "selected_cells": 12,
+            "selected_row_weight": 12.0,
+            "unit": "cell",
+            "identity_cols": [],
+            "chain": "TRB",
+            "productive_only": true,
+            "multi_chain": "error",
+            "primary_col": null,
+            "qualified_only": true,
+            "qualification_col": "pass_thr",
+            "read_count_col": null,
+            "metadata_precedence": "receptor columns retained; only additional metadata columns joined"
+          },
+          "reference_policy": {
+            "status": "not_applicable",
+            "reference_column": "reference_identity",
+            "observed_reference_identities": [],
+            "missing_reference_rows": 0,
+            "checked_rows": 0,
+            "scope": "after declared preparation filters and non-reference identity exclusions"
+          },
+          "sample_col": "visit",
+          "donor_col": "donor",
+          "missing_identity": "exclude",
+          "excluded_identity_weight": [],
+          "denominator": "included identity-bearing weight per donor/sample; paired alluvials use detected identity union"
+        },
+        "rfu": {
+          "source": "table",
+          "input_rows": 12,
+          "after_chain_filter": 12,
+          "after_productivity_filter": 12,
+          "selected_rows": 12,
+          "selected_cells": 12,
+          "selected_row_weight": 12.0,
+          "unit": "cell",
+          "identity_cols": [
+            "rfu_label"
+          ],
+          "chain": "TRB",
+          "productive_only": true,
+          "multi_chain": "error",
+          "primary_col": null,
+          "qualified_only": true,
+          "qualification_col": "pass_thr",
+          "read_count_col": null,
+          "metadata_precedence": "receptor columns retained; only additional metadata columns joined",
+          "preparation_audit": {
+            "source": "table",
+            "input_rows": 12,
+            "after_chain_filter": 12,
+            "after_productivity_filter": 12,
+            "selected_rows": 12,
+            "selected_cells": 12,
+            "selected_row_weight": 12.0,
+            "unit": "cell",
+            "identity_cols": [],
+            "chain": "TRB",
+            "productive_only": true,
+            "multi_chain": "error",
+            "primary_col": null,
+            "qualified_only": true,
+            "qualification_col": "pass_thr",
+            "read_count_col": null,
+            "metadata_precedence": "receptor columns retained; only additional metadata columns joined"
+          },
+          "reference_policy": {
+            "status": "shared_reference",
+            "reference_column": "reference_identity",
+            "observed_reference_identities": [
+              "invented_reference_A"
+            ],
+            "missing_reference_rows": 0,
+            "checked_rows": 12,
+            "scope": "after declared preparation filters and non-reference identity exclusions"
+          },
+          "sample_col": "visit",
+          "donor_col": "donor",
+          "missing_identity": "exclude",
+          "excluded_identity_weight": [],
+          "denominator": "included identity-bearing weight per donor/sample; paired alluvials use detected identity union"
+        }
+      },
+      "figure_inches": [
+        7.1,
+        3.4
+      ],
+      "tables": [
+        "observed_design",
+        "receptor_flows",
+        "receptor_denominators",
+        "receptor_observed",
+        "receptor_invented_donor_a_counts",
+        "receptor_invented_donor_b_counts",
+        "rfu_flows",
+        "rfu_denominators",
+        "rfu_observed",
+        "rfu_invented_donor_a_counts",
+        "rfu_invented_donor_b_counts"
+      ]
+    },
+    "context": {
+      "audit": {
+        "unit": "cell",
+        "coordinates": "invented; seed 20261204",
+        "qualification": "all explicitly mock True",
+        "expression_analysis": "none"
+      },
+      "figure_inches": [
+        7.1,
+        3.4
+      ],
+      "tables": [
+        "coordinates",
+        "cell_metadata",
+        "coupling"
+      ]
+    },
+    "regulatory": {
+      "audit": {
+        "schema_version": 1,
+        "scrfu_version": "0.5.0.dev0",
+        "method": "descriptive_regulatory_triangulation",
+        "parameters": {
+          "pip_threshold": 0.95,
+          "allow_allele_reversal": false
+        },
+        "inputs": {
+          "rfu_qtl": {
+            "supplied": true,
+            "input_rows": 2,
+            "unique_rows": 2,
+            "metadata": {},
+            "resources": [
+              {
+                "source": "invented evidence",
+                "release": "synthetic-v1",
+                "url": null,
+                "sha256": null,
+                "genome_build": "GRCh38"
+              }
+            ]
+          },
+          "eqtl": {
+            "supplied": true,
+            "input_rows": 1,
+            "unique_rows": 1,
+            "metadata": {},
+            "resources": [
+              {
+                "source": "invented evidence",
+                "release": "synthetic-v1",
+                "url": null,
+                "sha256": null,
+                "genome_build": "GRCh38"
+              }
+            ]
+          },
+          "caqtl": {
+            "supplied": true,
+            "input_rows": 1,
+            "unique_rows": 1,
+            "metadata": {},
+            "resources": [
+              {
+                "source": "invented evidence",
+                "release": "synthetic-v1",
+                "url": null,
+                "sha256": null,
+                "genome_build": "GRCh38"
+              }
+            ]
+          },
+          "gwas": {
+            "supplied": false,
+            "input_rows": 0,
+            "unique_rows": 0,
+            "metadata": {},
+            "resources": []
+          }
+        },
+        "significance_filter": null,
+        "formal_colocalization": false,
+        "causal_inference": false,
+        "duplicate_policy": "collapse identical normalized records; retain distinct associations",
+        "variant_policy": "build-aware exact keys or explicit reversed allele pairs; no liftover or strand flips"
+      },
+      "figure_inches": [
+        7.1,
+        3.4
+      ],
+      "tables": [
+        "input_rfu_qtl",
+        "input_eqtl",
+        "input_caqtl",
+        "rfu_summary",
+        "variant_support",
+        "matched_evidence"
+      ]
+    }
+  },
+  "outputs": {
+    "context.pdf": "4095e37402b14681e7690c9c20b0cb7b566051a98f363a26023768102ba1c888",
+    "context.png": "f5aeaf7724b5f07e3bdd0a18ff815d237c03c7f49d62807e233f78d26f3ba184",
+    "context.svg": "cdadadc1745a4871b7b938af2da92a65c65d6825452028a355ffe59b6300d7fd",
+    "longitudinal.pdf": "806b2b2995061d9d34d14136953ac01b786544c05dbea5d73e8827783764ddb5",
+    "longitudinal.png": "133c396c34d0098c705a78a34a9f2d94654c8457975f37fc9b6093b6d17aecc0",
+    "longitudinal.svg": "e2824137fcb2d9dfe125f5d71dfba0cbafe58a7c0db50faec13b448af4db1500",
+    "native.pdf": "2483277341d9dca5668cc36c85aa88ff0d1c0dc0838a74e396705fcffb220832",
+    "native.png": "8d275e30eed12b469d810f994d7ab2202d8e837a482614a3c6e327bbccf52e9d",
+    "native.svg": "924d569cf90240bb7d9ddda5329efe22b6418168d63e66aef0462d843eadcf4e",
+    "regulatory.pdf": "3df2d459ac502c7e609f1649eb3d0b208c8b898a27d614833521fa485cbe4601",
+    "regulatory.png": "075a5cdec97f82eed5d1a54595a32195464a5690b3f516526c59c8e04cdaff5f",
+    "regulatory.svg": "2b1b9b263828e428c3c4954972d69520bc8b83d9bf502f19e16d5722da81fa7b",
+    "sequence.pdf": "3ebe44697b48785887ffa005a3f0679e0a70fc063988588ad0a2df28edb28f67",
+    "sequence.png": "0ead322cf79d4492478b64c9221f2bfa58a621c08696d641098ffc77e2a431d8",
+    "sequence.svg": "30e7eb0659c0918f272257be7278f46cfc9d90c9e5197e6dd82bbc012ea42689"
+  },
+  "distribution_scope": "Only these synthetic previews and this manifest are bundled here; full prepared tables/audits regenerate with examples/application_gallery.py. No biological inputs or outputs.",
+  "preview_postprocessing": {
+    "operation": "Remove line-end whitespace from committed SVGs only; XML tags and normalized attributes unchanged. Raw example exports are otherwise preserved.",
+    "files": {
+      "longitudinal.svg": {
+        "raw_sha256": "fe9a3e7f91f050f6ca2998ec1091a52221648bac4c1fae021faae0059141d687",
+        "stored_sha256": "e2824137fcb2d9dfe125f5d71dfba0cbafe58a7c0db50faec13b448af4db1500"
+      },
+      "context.svg": {
+        "raw_sha256": "4755dd74e4c70f00714437a07322593214bb22de01149a33954cf400834ec8b0",
+        "stored_sha256": "cdadadc1745a4871b7b938af2da92a65c65d6825452028a355ffe59b6300d7fd"
+      },
+      "native.svg": {
+        "raw_sha256": "b484f2579e521b0c9398bf75c1b5a02f23c6be91953089abfb2a7ea2cc62bd07",
+        "stored_sha256": "924d569cf90240bb7d9ddda5329efe22b6418168d63e66aef0462d843eadcf4e"
+      },
+      "regulatory.svg": {
+        "raw_sha256": "d03e03f66dc98b76f47398e2867474d838f08dd503fb5be6354479fc293b5276",
+        "stored_sha256": "2b1b9b263828e428c3c4954972d69520bc8b83d9bf502f19e16d5722da81fa7b"
+      },
+      "sequence.svg": {
+        "raw_sha256": "3cad62ee6548b8aff6795ceb359fab6d069f9779afe03e8f543b96db468cd16c",
+        "stored_sha256": "30e7eb0659c0918f272257be7278f46cfc9d90c9e5197e6dd82bbc012ea42689"
+      }
+    }
+  },
+  "mudata_metadata_mode": "explicit pull_on_update=False"
+}

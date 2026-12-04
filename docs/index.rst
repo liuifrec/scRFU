@@ -18,7 +18,11 @@ release is implied by these source documents.
    first_real_rfu
    configuration
    scverse_tutorial
+   public_scverse_notebook
+   applications
    visualization
+   publication_figures
+   software_contribution
    saved_assignment_plots
    vdj_api_review
    scirpy_interoperability_scope
@@ -30,6 +34,7 @@ release is implied by these source documents.
    software_integration_scope
    software_verification
    release_licensing_boundary
+   release_review_0.5
 
 .. toctree::
    :maxdepth: 1

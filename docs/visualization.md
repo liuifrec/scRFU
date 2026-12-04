@@ -3,7 +3,9 @@
 The five V(D)J views below are **unreleased 0.5 development APIs**. They consume
 saved observations and RFU assignments. They never assign RFUs, infer primary
 chains, compute embeddings, call clones or fit sequence distances. Existing
-`scrfu.pl` functions retain their previous contracts.
+`scrfu.pl` functions retain their Axes contracts. The
+[composition notes](publication_figures.md) document added controls and the
+intentional missing-to-zero correction in two older heatmap paths.
 
 The published v0.4.1 does not include these additions. Start with a new checkout
 of publicly reachable development `main`, then record the commit you install:
@@ -441,7 +443,9 @@ shared RFU presence is not clonal persistence or evidence of treatment causality
 
 The existing abundance, score, metric, overlap, convergence, phenotype,
 repertoire-comparison, antigen-evidence and regulatory plotting functions remain
-available. Their contracts and signatures are unchanged. In particular, the
+available. The [composition update](publication_figures.md) adds keyword-only
+controls to six existing functions, preserves existing defaults and fixes
+missing-value rendering in two heatmap paths. In particular, the
 existing longitudinal analysis results retain their original semantics; the new
 presence views do not replace inference, resampling or transfer methods.
 `tl.rfu_sequence_matrix()` remains the optional logo foundation. Motifs and RFU

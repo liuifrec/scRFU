@@ -34,6 +34,9 @@ Plotting
 --------
 
 Plotting is optional and importing core scRFU does not import Matplotlib.
+All drawing functions return the plot Axes. See :doc:`../publication_figures`
+for shared heatmap scales/colorbar axes, abundance palette/order and the
+documented missingness correction. Existing V(D)J preparation stays separate.
 
 .. automodule:: scrfu.pl
    :members:

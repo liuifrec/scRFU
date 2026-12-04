@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -29,11 +30,31 @@ def main():
         else:
             with tarfile.open(artifact) as archive:
                 members = [name.partition("/")[2] for name in archive.getnames()]
+                for relative in [
+                    "examples/public_scverse.ipynb",
+                    "examples/application_gallery.ipynb",
+                ]:
+                    reader_name = next(
+                        name for name in archive.getnames() if name.endswith("/" + relative)
+                    )
+                    notebook = json.loads(archive.extractfile(reader_name).read())
+                    assert all(
+                        not cell.get("outputs")
+                        and cell.get("execution_count") is None
+                        and not cell.get("attachments")
+                        for cell in notebook["cells"]
+                    ), "Public notebooks must contain code/prose only, no executed outputs."
             assert "src/scrfu/resources/run_rfu_repo.R" in members
             assert "tools/run_installed_tests.py" in members
         forbidden = ("manuscript/", "notebooks/", ".scrfu/", "results/")
         assert not any(
-            name.startswith(forbidden) or name.endswith((".Rdata", ".h5ad", ".ipynb"))
+            name.startswith(forbidden)
+            or name.endswith((".Rdata", ".h5ad", ".h5mu"))
+            or (
+                name.endswith(".ipynb")
+                and name
+                not in {"examples/public_scverse.ipynb", "examples/application_gallery.ipynb"}
+            )
             for name in members
         )
         with tempfile.TemporaryDirectory(prefix="scrfu-installed-") as temporary:
@@ -102,6 +123,13 @@ def main():
                 env=env,
                 check=True,
             )
+            shutil.copy2(root / "examples/publication_panels.py", outside / "publication_panels.py")
+            subprocess.run(
+                [str(python), "publication_panels.py", "--outdir", "publication-review"],
+                cwd=outside,
+                env=env,
+                check=True,
+            )
             subprocess.run(
                 [
                     str(python),
@@ -114,7 +142,7 @@ def main():
             )
             subprocess.run([str(python), "-m", "pip", "check"], check=True, env=env)
             print(
-                f"PASS: {artifact.name}: core-only then plotting-extra gallery, saved-assignment and UMAP composition examples outside checkout",
+                f"PASS: {artifact.name}: core-only then plotting-extra gallery, saved-assignment, UMAP and synthetic publication-panel examples outside checkout",
                 flush=True,
             )
 

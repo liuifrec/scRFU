@@ -5,6 +5,8 @@ import inspect
 import json
 from pathlib import Path
 
+import pytest
+
 
 def test_stable_public_api_snapshot_has_no_removals() -> None:
     snapshot_path = Path(__file__).parents[1] / "docs" / "public_api_0.4.json"
@@ -76,3 +78,32 @@ def test_umap_unreleased_development_signature_matches_snapshot() -> None:
             inspect.signature(scrfu.pl.rfu_umap).parameters[name].kind
             is inspect.Parameter.KEYWORD_ONLY
         )
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "rfu_bar",
+        "rfu_heatmap",
+        "rfu_metric_heatmap",
+        "rfu_overlap_heatmap",
+        "rfu_phenotype_heatmap",
+        "regulatory_evidence_heatmap",
+    ],
+)
+def test_composition_development_signatures_match_snapshot(name) -> None:
+    import scrfu
+
+    snapshot = json.loads((Path(__file__).parents[1] / "docs/public_api_0.5.json").read_text())
+    entry = next(
+        e for e in snapshot["entries"] if (e["namespace"], e["name"]) == ("scrfu.pl", name)
+    )
+    signature = inspect.signature(getattr(scrfu.pl, name))
+    assert str(signature) == entry["signature"]
+    options = (
+        ["palette", "rfu_order", "group_order", "legend"]
+        if name == "rfu_bar"
+        else ["cmap", "norm", "vmin", "vmax", "colorbar", "cax"]
+    )
+    for option in options:
+        assert signature.parameters[option].kind is inspect.Parameter.KEYWORD_ONLY
