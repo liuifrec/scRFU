@@ -106,6 +106,11 @@ python examples/vdj_plotting.py --outdir /tmp/scrfu-synthetic-gallery
 
 ![Entirely synthetic V(D)J gallery: invented coordinates, V/J usage, CDR3 lengths, identity–RFU membership and ordered presence.](docs/images/synthetic_vdj_gallery.svg)
 
+For comparable UMAP panels, see the [synthetic composition example](docs/visualization.md#figure-composition-and-rasterized-points):
+full/subset/highlight views retain RFU colors, with opt-in continuous saved-score
+coloring, shared scales, outside legends and rasterized points. These coordinates
+and mock labels are invented; no biological embedding or assignment is computed.
+
 The [saved-assignment-to-figure walkthrough](docs/saved_assignment_plots.md)
 connects the installed synthetic tutorial's output to three composable views,
 complete quantitative exports and a hashed manifest. It runs no RFU assignment.

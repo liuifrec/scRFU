@@ -18,6 +18,23 @@ python examples/vdj_plotting.py --outdir /tmp/scrfu-synthetic-gallery
 It explicitly saves PDF/SVG/PNG. The gallery is shown in the repository README;
 it contains no biological data or inferred RFU assignments.
 
+## Comparable UMAP panels (synthetic)
+
+`umap_composition.py` uses one invented coordinate set to compare full mock RFU
+colors, a highlight, a display subset and explicit numeric saved-score colors.
+It exports PDF/SVG/PNG, source coordinates/metadata and hashed settings/provenance.
+No biological embedding, assignment or analysis runs. Use the installed plotting
+extra and the [complete outside-checkout route](../docs/visualization.md).
+
+```bash
+python examples/umap_composition.py --outdir /tmp/umap-review
+# Optional: all 20,000 invented points retained; only point layers rasterized.
+python examples/umap_composition.py --outdir /tmp/umap-raster --point-cloud-cells 20000
+```
+
+The visualization guide also gives a short explicit-palette recipe shared by
+UMAP, spectratype and membership views. The existing six-panel gallery is unchanged.
+
 ## Saved assignments to figures
 
 `plot_saved_assignments.py` reads saved tutorial assignments, selects the explicit

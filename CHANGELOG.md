@@ -2,6 +2,15 @@
 
 ## 0.5.0.dev0 — unreleased
 
+- Stabilize `pl.rfu_umap` categorical colors against the complete prepared input
+  before display/highlight selection; explicit palettes retain their colors.
+  Add an ordered category schema, opt-in continuous saved-score colors with
+  shared normalization/missing-value handling, composable colorbars, legend
+  controls and opt-in rasterized points. All additions are keyword-only;
+  historical 0.4 API expectations and other plotting defaults are unchanged.
+- Add a wholly synthetic four-panel UMAP comparison and opt-in point-cloud
+  export, retaining the original six-panel gallery and its count expectations.
+
 - Preserve input-observed visits in the saved-assignment plotting example even
   when every row in a visit fails saved qualification. Export the original
   observed design; zero qualifying support remains distinct from unavailable

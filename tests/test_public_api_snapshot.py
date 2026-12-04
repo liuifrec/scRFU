@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib
+import inspect
 import json
 from pathlib import Path
 
@@ -59,3 +60,19 @@ def test_scverse_0_5_snapshot_extends_0_4_without_stable_removals() -> None:
     assert old_stable.issubset(new_entries)
     for name in ("assign_rfu", "concat_scrfu", "validate_scrfu_schema"):
         assert new_entries[("scrfu.tl", name)]["stability"] == "stable"
+
+
+def test_umap_unreleased_development_signature_matches_snapshot() -> None:
+    import scrfu
+
+    docs = Path(__file__).parents[1] / "docs"
+    snapshot = json.loads((docs / "public_api_0.5.json").read_text())
+    entry = next(
+        e for e in snapshot["entries"] if (e["namespace"], e["name"]) == ("scrfu.pl", "rfu_umap")
+    )
+    assert str(inspect.signature(scrfu.pl.rfu_umap)) == entry["signature"]
+    for name in ["category_order", "color_mode", "norm", "cax", "legend_ncols", "rasterized"]:
+        assert (
+            inspect.signature(scrfu.pl.rfu_umap).parameters[name].kind
+            is inspect.Parameter.KEYWORD_ONLY
+        )

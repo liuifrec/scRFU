@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from copy import copy
+from numbers import Real
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -123,6 +125,75 @@ def _ribbon(
     ax.add_patch(PathPatch(Path(vertices, codes), facecolor=color, edgecolor="none", alpha=alpha))
 
 
+def _umap_categories(values: pd.Series, category_order: Sequence[Any] | None) -> list[Any]:
+    """Resolve only UMAP's full color domain; other plot palettes are unchanged."""
+    domain: dict[Any, type] = {}
+    try:
+        for value in values:
+            if value in domain and domain[value] is not type(value):
+                raise ValueError(
+                    "Distinct typed color identifiers compare equal; resolve the ambiguity."
+                )
+            domain[value] = type(value)
+    except TypeError as error:
+        raise ValueError("Color categories must be hashable scalar identifiers.") from error
+    if category_order is None:
+        return sorted(domain, key=lambda x: (type(x).__name__, str(x)))
+    order = list(category_order)
+    _ids(order, context="category_order")  # Validate, but do not coerce returned ID types.
+    if not set(domain).issubset(order):
+        raise ValueError(
+            "category_order must include every full-input category, including Missing."
+        )
+    for value in order:
+        if value in domain and type(value) is not domain[value]:
+            raise ValueError("category_order changes the type of an observed identifier.")
+    return order
+
+
+def _umap_scale(values: pd.Series, norm: Any, vmin: float | None, vmax: float | None):
+    """Validate saved numeric metadata and resolve a full-input scale without mutation."""
+    from matplotlib.cbook import CallbackRegistry
+    from matplotlib.colors import Normalize
+
+    if any(not isinstance(v, Real) or isinstance(v, (bool, np.bool_)) for v in values.dropna()):
+        raise ValueError(
+            "Continuous color requires real numeric values or nulls; strings are not coerced."
+        )
+    scores = values.to_numpy(dtype=float, na_value=np.nan)
+    if np.isinf(scores).any():
+        raise ValueError("Continuous color contains positive or negative infinity.")
+    finite = scores[np.isfinite(scores)]
+    if norm is not None:
+        if not isinstance(norm, Normalize):
+            raise ValueError("norm must be a Matplotlib Normalize instance.")
+        if vmin is not None or vmax is not None:
+            raise ValueError("Use norm or vmin/vmax, not both.")
+        scale = copy(norm)
+        # A shallow Normalize copy otherwise shares the caller's artist listeners.
+        scale.callbacks = CallbackRegistry(signals=["changed"])
+    else:
+        scale = Normalize(vmin=vmin, vmax=vmax)
+    if not len(finite) and (scale.vmin is None or scale.vmax is None):
+        raise ValueError(
+            "All continuous values are missing; supply explicit finite limits or norm."
+        )
+    scale.autoscale_None(finite)
+    if norm is None and vmin is None and vmax is None and scale.vmin == scale.vmax:
+        # A deterministic nonsingular range prevents colorbars choosing the scale.
+        delta = max(abs(scale.vmin) * 0.01, 0.5)
+        bound = np.finfo(float).max
+        scale.vmin, scale.vmax = max(-bound, scale.vmin - delta), min(bound, scale.vmax + delta)
+    if not np.isfinite([scale.vmin, scale.vmax]).all() or scale.vmin >= scale.vmax:
+        raise ValueError("Continuous limits must be finite and strictly increasing.")
+    mapped = np.ma.asarray(scale(finite))
+    if np.ma.getmaskarray(mapped).any() or not np.isfinite(mapped.data).all():
+        raise ValueError(
+            "norm must map every finite source value to a finite, unmasked color value."
+        )
+    return scores, scale
+
+
 def rfu_umap(
     data: Any = None,
     *,
@@ -134,17 +205,32 @@ def rfu_umap(
     modality: str | None = None,
     allow_missing_metadata: bool = False,
     color: str = "rfu_label",
+    color_mode: str = "categorical",
     highlight: Sequence[Any] | None = None,
     qualification_col: str | None = None,
     eligible_col: str | None = None,
     display_cells: Sequence[Any] | None = None,
     palette: Mapping[Any, Any] | None = None,
+    category_order: Sequence[Any] | None = None,
     labels: Mapping[Any, str] | None = None,
+    cmap: Any = "cividis",
+    norm: Any = None,
+    vmin: float | None = None,
+    vmax: float | None = None,
+    colorbar: bool = True,
+    colorbar_label: str | None = None,
+    cax: Axes | None = None,
+    missing_color: Any = "#8A8F98",
     background_color: Any = "#D8DBDF",
     size: float = 3,
     highlight_size: float | None = None,
     alpha: float = 1,
     legend: bool = True,
+    legend_loc: str | int = "best",
+    legend_bbox_to_anchor: tuple[float, ...] | None = None,
+    legend_ncols: int = 1,
+    legend_fontsize: float | str | None = None,
+    rasterized: bool = False,
     title: str | None = None,
     ax: Axes | None = None,
 ) -> Axes:
@@ -152,13 +238,57 @@ def rfu_umap(
 
     Accepts AnnData, explicit MuData modality, indexed coordinates plus metadata,
     or ``tl.prepare_rfu_embedding`` output. RFUs or any categorical metadata column
-    can provide color. An explicit qualification column instead displays saved
+    can provide color; numeric IDs remain categorical by default. Default colors
+    use the full prepared domain before display selection. ``category_order``
+    must contain every full-input category once; unused entries reserve colors
+    without appearing in legends. Explicit palettes need cover only displayed
+    categories/highlights. Independently prepared inputs should share a schema
+    or explicit palette. An explicit qualification column instead displays saved
     boolean status; no score threshold is inferred. Missing values stay explicit.
 
     ``display_cells`` selects identifiers for display only, preserving coordinate
     order. It never determines a biological denominator. Selected highlights are
     overlaid on the same full display in original order. No file is saved or shown.
+
+    Opt-in ``color_mode='continuous'`` uses real saved numeric values (not calibrated
+    probabilities) and a colormap. Limits default to full-input finite extrema.
+    A default constant c expands by max(abs(c)*0.01, 0.5) on either side; all-missing
+    input requires explicit limits. ``norm`` is copied, completed from full input
+    if needed, and cannot accompany vmin/vmax. Missing scores retain their positions
+    and use ``missing_color``. Categorical options are incompatible with this mode.
+    ``colorbar=False`` disables the bar; otherwise ``cax`` may supply a separate
+    same-figure Axes and ``colorbar_label`` overrides the color-column label.
+
+    Legend loc/bbox/ncols/fontsize follow Matplotlib, including outside placement
+    with a bbox anchor. Continuous legends show only displayed missing scores.
+    ``rasterized=True`` affects every point layer, leaving text/axes/legends vector.
     """
+    if color_mode not in {"categorical", "continuous"}:
+        raise ValueError("color_mode must be 'categorical' or 'continuous'.")
+    if isinstance(legend_ncols, bool) or not isinstance(legend_ncols, int) or legend_ncols < 1:
+        raise ValueError("legend_ncols must be a positive integer.")
+    if isinstance(legend_fontsize, Real) and (
+        not np.isfinite(legend_fontsize) or legend_fontsize <= 0
+    ):
+        raise ValueError("Numeric legend_fontsize must be finite and positive.")
+    if legend_bbox_to_anchor is not None:
+        anchor = np.asarray(legend_bbox_to_anchor, dtype=float)
+        if anchor.shape not in {(2,), (4,)} or not np.isfinite(anchor).all():
+            raise ValueError("legend_bbox_to_anchor requires two or four finite coordinates.")
+    if not isinstance(rasterized, (bool, np.bool_)):
+        raise ValueError("rasterized must be boolean.")
+    if color_mode == "continuous":
+        if any(
+            x is not None
+            for x in [highlight, qualification_col, eligible_col, palette, labels, category_order]
+        ):
+            raise ValueError(
+                "Continuous color is incompatible with categorical palettes, labels, order, highlights or qualification/eligibility."
+            )
+        if cax is not None and not colorbar:
+            raise ValueError("cax requires colorbar=True.")
+    elif any(x is not None for x in [norm, vmin, vmax, cax, colorbar_label]):
+        raise ValueError("Normalization and colorbar axes/labels require continuous color_mode.")
     prepared = (
         data
         if isinstance(data, EmbeddingPlotData)
@@ -191,9 +321,16 @@ def rfu_umap(
     else:
         if color not in meta:
             raise ValueError(f"Embedding metadata is missing color column {color!r}.")
-        if meta[color].dropna().eq("Missing").any() and meta[color].isna().any():
+        if (
+            color_mode == "categorical"
+            and meta[color].dropna().eq("Missing").any()
+            and meta[color].isna().any()
+        ):
             raise ValueError("Literal color category 'Missing' collides with missing values.")
-        values = meta[color].astype(object).mask(meta[color].isna(), "Missing")
+        values = meta[color]
+        if color_mode == "categorical":
+            values = values.astype(object).mask(values.isna(), "Missing")
+    domain = _umap_categories(values, category_order) if color_mode == "categorical" else None
     mask = np.ones(len(meta), dtype=bool)
     if display_cells is not None:
         selected = _ids(display_cells, context="Display cells")
@@ -203,15 +340,49 @@ def rfu_umap(
         if not mask.any():
             raise ValueError("The display selection is empty.")
     xy = prepared.coordinates[mask]
-    values = values.loc[mask]
-    keys = sorted(values.unique(), key=lambda x: (type(x).__name__, str(x)))
-    if highlight is not None:
-        keys = _ids(highlight, context="Highlight categories").tolist()
-        if not set(keys).issubset(set(values)):
-            raise ValueError("A highlight category has no cells in the display.")
-    colors = _palette(keys, palette)
     ax = _axes(ax)
-    if highlight is None:
+    handles = []
+    if color_mode == "continuous":
+        from matplotlib import colormaps
+
+        if cax is not None and (cax is ax or cax.figure is not ax.figure):
+            raise ValueError("cax must be a separate Axes in the plot's figure.")
+        scores, scale = _umap_scale(values, norm, vmin, vmax)
+        color_map = colormaps.get_cmap(cmap).copy()
+        color_map.set_bad(missing_color)
+        points = ax.scatter(
+            xy[:, 0],
+            xy[:, 1],
+            c=scores[mask],
+            cmap=color_map,
+            norm=scale,
+            plotnonfinite=True,
+            s=size,
+            alpha=alpha,
+            edgecolors="none",
+            rasterized=rasterized,
+        )
+        if colorbar:
+            bar = ax.figure.colorbar(points, ax=ax, cax=cax, label=colorbar_label or color)
+            if bar.solids is not None:
+                bar.solids.set_rasterized(False)
+        if np.isnan(scores[mask]).any():
+            from matplotlib.lines import Line2D
+
+            handles = [
+                Line2D([], [], marker="o", linestyle="", color=missing_color, label="Missing score")
+            ]
+    else:
+        values = values.loc[mask]
+        observed = set(values)
+        if highlight is not None:
+            _ids(highlight, context="Highlight categories")
+            if not set(highlight).issubset(observed):
+                raise ValueError("A highlight category has no cells in the display.")
+            observed = set(highlight)
+        keys = [k for k in domain if k in observed]
+        colors = _palette(keys, palette) if palette is not None else _palette(domain, None)
+    if color_mode == "categorical" and highlight is None:
         ax.scatter(
             xy[:, 0],
             xy[:, 1],
@@ -219,9 +390,18 @@ def rfu_umap(
             s=size,
             alpha=alpha,
             edgecolors="none",
+            rasterized=rasterized,
         )
-    else:
-        ax.scatter(xy[:, 0], xy[:, 1], c=background_color, s=size, alpha=alpha, edgecolors="none")
+    elif color_mode == "categorical":
+        ax.scatter(
+            xy[:, 0],
+            xy[:, 1],
+            c=background_color,
+            s=size,
+            alpha=alpha,
+            edgecolors="none",
+            rasterized=rasterized,
+        )
         for key in keys:
             selected = values.eq(key).to_numpy()
             ax.scatter(
@@ -230,8 +410,9 @@ def rfu_umap(
                 c=[colors[key]],
                 s=highlight_size or size,
                 edgecolors="none",
+                rasterized=rasterized,
             )
-    if legend:
+    if legend and color_mode == "categorical":
         from matplotlib.lines import Line2D
 
         handles = [
@@ -245,8 +426,15 @@ def rfu_umap(
             )
             for k in keys
         ]
+    if legend and handles:
         ax.legend(
-            handles=handles, frameon=False, title="Qualification" if qualification_col else color
+            handles=handles,
+            frameon=False,
+            title="Qualification" if qualification_col else color,
+            loc=legend_loc,
+            bbox_to_anchor=legend_bbox_to_anchor,
+            ncols=legend_ncols,
+            fontsize=legend_fontsize,
         )
     ax.set_aspect("equal", adjustable="box")
     ax.set_xlabel("UMAP 1")

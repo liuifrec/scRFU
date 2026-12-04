@@ -147,6 +147,133 @@ expression matrix is accessed. Qualification colors require a saved boolean
 an abundance denominator. Use complete source tables for all quantitative plots.
 For comparable panels, set identical limits explicitly on the returned axes.
 
+### Comparable categorical colors
+
+Categorical coloring is the default, including numeric RFU IDs. Default colors
+are now resolved from the **full prepared metadata domain before** `display_cells`
+or `highlight` selection. This intentionally corrects the former behavior in
+which subset/highlight categories could receive different colors. The shared
+palette helper and defaults of other V(D)J plots are unchanged.
+
+`category_order` declares an ordered schema. It must contain every full-input
+category exactly once, including the explicit `"Missing"` category if required.
+Unused nonmissing, nonblank entries are allowed: they reserve their positions in
+the palette but do not appear in a legend until displayed. Omitted observed
+categories, duplicate/missing entries and ambiguous typed identifiers raise.
+Identifiers are matched without stringification; `1` and `"1"` remain distinct.
+A literal `"Missing"` category alongside null categories still raises a collision.
+
+Legends follow schema order and include only displayed/highlighted categories.
+Highlights must have cells in the selected display. Existing explicit `palette`
+and `labels` mappings retain their meanings; a highlight-only palette need cover
+only its highlights. Across **independently prepared datasets**, defaults alone
+cannot guarantee global colors: share a complete `category_order` schema or,
+preferably, an explicit palette. Unused schema entries count toward palette size.
+
+### Saved continuous metadata
+
+Opt in explicitly; saved scores are not calibrated probabilities or independently
+validated biological confidence:
+
+```python
+from matplotlib.colors import Normalize
+import matplotlib.pyplot as plt
+
+# shared_limits must be declared from the intended complete comparison population.
+shared_norm = Normalize(vmin=-2, vmax=4)
+fig, axes = plt.subplots(1, 2, figsize=(10, 4), layout="constrained")
+for ax, prepared in zip(axes, [prepared_a, prepared_b]):
+    cax = ax.inset_axes([1.03, 0, 0.04, 1])
+    scrfu.pl.rfu_umap(
+        prepared, color="saved_score", color_mode="continuous", cmap="cividis",
+        norm=shared_norm, cax=cax, colorbar_label="Saved score (source units)", ax=ax,
+    )
+```
+
+With no supplied scale, finite limits come from the full input before display
+selection. A constant value `c` gets a nonsingular range with padding
+`max(abs(c)*0.01, 0.5)` on each side (bounded by finite float limits). All-missing
+inputs require explicit finite increasing limits or a fully bounded `Normalize`;
+no empirical range is invented. Alternatively supply `vmin`/`vmax` (not together
+with `norm`). Any unspecified bound is filled from the full finite input.
+Explicit limits must be finite and strictly increasing.
+
+A Matplotlib colormap name/object and compatible `Normalize` subclass are
+accepted. Normalization objects and colormaps are copied to protect caller state.
+Unspecified normalization bounds are completed from the full input. The norm
+must map every finite source value to a finite unmasked color value; for example,
+`LogNorm` cannot hide nonpositive source values. `colorbar=False` omits the bar.
+`cax` must be a distinct Axes in the same figure and requires `colorbar=True`.
+The plot function always returns the plot Axes.
+
+Nullable real numeric columns are supported. Null/NaN scores retain their
+coordinates and use `missing_color` (neutral gray by default), with a missing-score
+legend when such cells are displayed. No score sorting occurs. Strings (including
+numeric strings), booleans, complex values and either infinity raise, even outside
+the displayed subset. Highlights, categorical palette/label/order mappings and
+qualification/eligibility mode are incompatible with continuous mode. Saved
+qualification remains categorical and is never inferred from a score.
+
+### Figure composition and rasterized points
+
+`legend_loc`, `legend_bbox_to_anchor`, `legend_ncols` and `legend_fontsize` expose
+Matplotlib legend placement. Columns must be a positive integer, numeric font
+sizes positive/finite, and anchors two or four finite coordinates. Named locations
+and font sizes follow Matplotlib validation. A useful outside-legend recipe is
+`legend_loc="upper left", legend_bbox_to_anchor=(1.02, 1), legend_fontsize=8` in a
+figure using `layout="constrained"`. Unused categories are not added to its legend.
+
+`rasterized=True` applies to every scatter layer, including highlight backgrounds
+and missing-score cells. Text, axes, legends and colorbar labels remain vector in
+PDF/SVG. It does not downsample, estimate density, change quantitative tables or
+change global Matplotlib settings. The caller explicitly chooses export DPI.
+
+The source example `examples/umap_composition.py` exports a four-panel PDF/SVG/PNG,
+the complete synthetic coordinates/metadata, settings and a hashed manifest. It
+requires the reviewed source checkout and a non-editable installed plotting extra;
+it rejects accidental source imports and can run from outside the checkout:
+
+```bash
+# After the development checkout/environment instructions above:
+SCRFU_SOURCE="$PWD"
+python -m pip install '.[plotting]'
+cd /tmp
+python "$SCRFU_SOURCE/examples/umap_composition.py" --outdir /tmp/umap-review
+# Optional moderate-size example; every invented point is retained:
+python "$SCRFU_SOURCE/examples/umap_composition.py" \
+  --outdir /tmp/umap-raster-review --point-cloud-cells 20000
+```
+
+![Four panels of entirely synthetic coordinates: full mock RFU colors, mock_B highlighted with its unchanged color, a display subset with the same colors, and invented numeric scores with neutral missing values.](images/synthetic_umap_comparison.png)
+
+The 72 invented cells include 24 per mock RFU and seven missing scores. Panel C
+displays 18 mock_B and 18 mock_C cells, omitting mock_A without changing their
+colors or source quantities; all panels use identical
+coordinate limits. These are invented coordinates, not a fitted biological UMAP.
+The existing six-panel gallery and its 12-cell, five-identity, 7/5 group-count
+expectations remain unchanged.
+
+A shared explicit RFU palette can also compose the existing plotting families.
+From the source checkout's `examples` directory (or use your own `xy` and `rows`):
+
+```python
+from umap_composition import synthetic_input
+import matplotlib.pyplot as plt
+import scrfu
+
+xy, rows = synthetic_input()
+palette = {"mock_A": "#0072B2", "mock_B": "#D55E00", "mock_C": "#009E73"}
+receptors = scrfu.tl.prepare_receptor_plot_data(rows, unit="cell")
+fig, axes = plt.subplots(1, 3, figsize=(14, 4), layout="constrained")
+scrfu.pl.rfu_umap(coordinates=xy, metadata=rows, cell_col="cell_id", palette=palette, ax=axes[0])
+scrfu.pl.rfu_cdr3_spectratype(receptors, groupby="rfu_label", palette=palette, ax=axes[1])
+scrfu.pl.rfu_membership_network(receptors, palette=palette, ax=axes[2])
+fig.savefig("synthetic_shared_palette.svg")
+```
+
+Colors consistently label mock RFUs; membership edges still mean confirmed
+assignment only, not sequence distance, lineage or functional equivalence.
+
 ## V/J usage: `pl.rfu_vj_usage`
 
 ```python
