@@ -2,6 +2,12 @@
 
 ## 0.5.0.dev0 — unreleased
 
+- Organize five applications into a reusable synthetic gallery/notebook with
+  editable figures, exported counts/audits and independent expected quantities.
+  Improve installation/tutorial/API/citation navigation; document upstream
+  warnings, external license requirements and a proposed author release checklist.
+  Test modality-local MuData metadata without changing package defaults.
+
 - Add shared colormap/normalization, optional colorbars and caller-owned colorbar
   axes to the existing abundance, metric, overlap, phenotype and regulatory
   heatmaps. Add explicit palette/order and optional legend to abundance bars.

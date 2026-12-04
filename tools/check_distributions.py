@@ -30,25 +30,31 @@ def main():
         else:
             with tarfile.open(artifact) as archive:
                 members = [name.partition("/")[2] for name in archive.getnames()]
-                reader_name = next(
-                    name
-                    for name in archive.getnames()
-                    if name.endswith("/examples/public_scverse.ipynb")
-                )
-                notebook = json.loads(archive.extractfile(reader_name).read())
-                assert all(
-                    not cell.get("outputs")
-                    and cell.get("execution_count") is None
-                    and not cell.get("attachments")
-                    for cell in notebook["cells"]
-                ), "The reader notebook must contain code/prose only, no biological outputs."
+                for relative in [
+                    "examples/public_scverse.ipynb",
+                    "examples/application_gallery.ipynb",
+                ]:
+                    reader_name = next(
+                        name for name in archive.getnames() if name.endswith("/" + relative)
+                    )
+                    notebook = json.loads(archive.extractfile(reader_name).read())
+                    assert all(
+                        not cell.get("outputs")
+                        and cell.get("execution_count") is None
+                        and not cell.get("attachments")
+                        for cell in notebook["cells"]
+                    ), "Public notebooks must contain code/prose only, no executed outputs."
             assert "src/scrfu/resources/run_rfu_repo.R" in members
             assert "tools/run_installed_tests.py" in members
         forbidden = ("manuscript/", "notebooks/", ".scrfu/", "results/")
         assert not any(
             name.startswith(forbidden)
             or name.endswith((".Rdata", ".h5ad", ".h5mu"))
-            or (name.endswith(".ipynb") and name != "examples/public_scverse.ipynb")
+            or (
+                name.endswith(".ipynb")
+                and name
+                not in {"examples/public_scverse.ipynb", "examples/application_gallery.ipynb"}
+            )
             for name in members
         )
         with tempfile.TemporaryDirectory(prefix="scrfu-installed-") as temporary:

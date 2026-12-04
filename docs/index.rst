@@ -19,6 +19,7 @@ release is implied by these source documents.
    configuration
    scverse_tutorial
    public_scverse_notebook
+   applications
    visualization
    publication_figures
    software_contribution
@@ -33,6 +34,7 @@ release is implied by these source documents.
    software_integration_scope
    software_verification
    release_licensing_boundary
+   release_review_0.5
 
 .. toctree::
    :maxdepth: 1

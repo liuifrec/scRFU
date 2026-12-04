@@ -34,8 +34,9 @@ Acquire `wu2020_3k.h5mu` from
 applicable terms. Expected SHA256:
 `a28195a12c9758ac738d3583626694020059d8c33691354ccfa6403110ced566`.
 The notebook checks it before any operation. A previously retained publisher
-metadata record identified CC BY 4.0; the live v2 API queried on 2026-12-04
-returned null license fields for the same file. This is an unresolved metadata
+metadata record identified CC BY 4.0; both the live article and v2 APIs queried
+on 2026-12-04 returned null license value/name/URL fields for the same file
+(identical size and checksum). This is an unresolved metadata
 discrepancy, not a new permission grant. Confirm the publisher's terms before
 redistributing a slice or derived biological output. Neither data nor executed
 biological notebook outputs are distributed with scRFU.
@@ -91,3 +92,7 @@ QTL, cohort assignment or prediction analysis is part of the notebook.
 The earlier [3k-cell smoke route](saved_assignment_plots.md)
 remains available for a larger optional interoperability check. The entirely
 [synthetic native tutorial](scverse_tutorial.md) remains the offline first step.
+The [five-application gallery](applications.md) provides redistributable synthetic
+previews; it is separate from this genuine-data route. See the
+[warning review and release checklist](release_review_0.5.md) for the upstream
+Awkward/MuData warnings and unresolved redistribution requirements.

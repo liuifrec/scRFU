@@ -157,13 +157,28 @@ def test_reader_requires_explicit_fresh_assets_and_has_no_fallback(native_exampl
         module["load_example"](source, mode="saved")
 
 
-def test_public_notebook_contains_no_executed_outputs_or_local_paths():
-    notebook = json.loads((ROOT / "examples/public_scverse.ipynb").read_text())
+@pytest.mark.parametrize("name", ["public_scverse", "application_gallery"])
+def test_public_notebook_contains_no_executed_outputs_or_local_paths(name):
+    notebook = json.loads((ROOT / f"examples/{name}.ipynb").read_text())
     for cell in notebook["cells"]:
         assert not cell.get("outputs")
         assert cell.get("execution_count") is None
         text = "".join(cell["source"])
         assert all(prefix not in text for prefix in ("/home/", "/Users/", "manuscript/"))
+
+
+def test_reader_saved_mode_with_modality_local_mudata_metadata(native_example):
+    import mudata as md
+
+    module, source, saved, manifest_path, _, _ = native_example
+    with md.set_options(pull_on_update=False):
+        data, _ = module["load_example"](
+            source, mode="saved", saved=saved, saved_manifest=manifest_path
+        )
+        views = module["prepare_views"](data)
+        assert views.coverage.cells.sum() == 4
+        assert views.abundance.to_numpy().sum() == 4
+        assert views.spectra.denominators.sum() == 4
 
 
 def test_reader_import_guard_uses_distribution_location_not_script_parent(tmp_path, monkeypatch):

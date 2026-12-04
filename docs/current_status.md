@@ -6,6 +6,10 @@ The published release is **v0.4.1**, with release source
 PR #5 and the merged reference/UMAP corrections from PRs #6–7. This review adds
 bounded legacy-plot composition controls, a public-data reader notebook and
 saved-summary figure recipes; these are still unreleased development work.
+The [five applications](applications.md) organize these capabilities into one
+synthetic gallery/notebook alongside the genuine public-data reader. The
+[proposed release checklist](release_review_0.5.md) records author decisions,
+upstream warnings and external-data license requirements; it is not a release.
 The {download}`source README <../README.md>` provides separate release
 and development installation routes. The development version is not a final
 0.5.0 release; no package-registry endpoint, software DOI or hosted documentation

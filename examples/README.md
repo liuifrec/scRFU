@@ -6,6 +6,23 @@ checkout with its environment active; the released v0.4.1 lacks the new V(D)J AP
 Unpublished local changes must be installed from their reviewed local source,
 not from an unpushed remote ref.
 
+## Five-application gallery
+
+`application_gallery.ipynb` and `application_gallery.py` reuse the existing native,
+VDJ and UMAP synthetic examples. All inputs and figures are invented. With
+`.[scirpy,mudata,plotting]` installed non-editably:
+
+```bash
+python examples/application_gallery.py --outdir /tmp/scrfu-applications
+```
+
+Keep the three sibling helper scripts named in [the gallery walkthrough](../docs/applications.md)
+beside a copied script/notebook when running outside the checkout. The output
+contains five PDF/SVG/PNG figures, prepared TSVs and a hashed manifest. The native
+section explicitly invokes the offline tutorial's mock backend; other sections
+only prepare and draw supplied synthetic records. No real data or RFU download
+is needed. The public-cell notebook below is a separate genuine-data route.
+
 ## Public-cell reader notebook
 
 `public_scverse.ipynb` and sibling `public_scverse.py` demonstrate 128 genuine
