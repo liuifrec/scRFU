@@ -20,6 +20,7 @@ fields are tracked in the public API snapshot.
    scrfu.tl.TransferCohortResult
    scrfu.tl.RegulatoryEvidenceSchema
    scrfu.tl.RegulatoryTriangulationResult
+   scrfu.tl.RegulatoryOverlapSummary
    scrfu.adapters.AdapterResult
    scrfu.io.ReceptorCacheData
 

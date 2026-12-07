@@ -2,6 +2,19 @@
 
 ## 0.5.0.dev0 — unreleased
 
+- Reduce regulatory normalization and sparse matching overhead while preserving
+  content-based record IDs, full validation/QC and credible-set membership.
+  Publish a reproducible synthetic benchmark (no timing assertions in CI).
+- Reject mixed/partial RFU reference namespaces in regulatory summaries and
+  conflicting/one-sided known references in RFU annotation. Wholly unannotated
+  legacy inputs remain explicitly unverified; joins offer verified-only mode
+  and an exportable audit. Genomic harmonization policies are unchanged.
+- Add experimental `tl.regulatory_overlap_summary` and its typed result with
+  exact-variant, variant–RFU and RFU counting units, explicit denominators and
+  input coverage. Keep different-variant unions, supplied high-PIP evidence,
+  explicit conditional metadata and GWAS separate. Add an entirely synthetic
+  editable three-panel example using existing plotting APIs.
+
 - Organize five applications into a reusable synthetic gallery/notebook with
   editable figures, exported counts/audits and independent expected quantities.
   Improve installation/tutorial/API/citation navigation; document upstream

@@ -130,6 +130,13 @@ def main():
                 env=env,
                 check=True,
             )
+            shutil.copy2(root / "examples/regulatory_overlap.py", outside / "regulatory_overlap.py")
+            subprocess.run(
+                [str(python), "regulatory_overlap.py", "--outdir", "regulatory-review"],
+                cwd=outside,
+                env=env,
+                check=True,
+            )
             subprocess.run(
                 [
                     str(python),

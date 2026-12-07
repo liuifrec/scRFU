@@ -267,3 +267,16 @@ downloads. The [worked example](../docs/regulatory_triangulation.md#adapting-mat
 defines canonical/tensorQTL/SuSiE columns, explicit allele-order choices, releases,
 builds, checksums, and output tables. Association and credible-set overlaps are
 descriptive, not formal colocalization or causal inference.
+
+### Exact-variant regulatory evidence (synthetic)
+
+After installing the development checkout with `python -m pip install '.[plotting]'`,
+run `python examples/regulatory_overlap.py --outdir /path/to/new-regulatory-demo`.
+The script can also be called by absolute path from outside the checkout; it
+imports the installed package without adding a source path. All variants, RFUs,
+genes, peaks and effects are invented. It exports PDF/SVG/PNG, full source and
+summary tables, unmatched/duplicate QC, JSON provenance and file SHA256 hashes.
+See [the regulatory guide](../docs/regulatory_triangulation.md) for exact-match,
+reference, denominator and unsupplied-layer semantics. No downloads, assignment,
+RFU models or significance testing occur. Existing application-gallery outputs
+and expectations remain unchanged.
