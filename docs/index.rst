@@ -29,6 +29,7 @@ release is implied by these source documents.
    scverse_storage_schema
    longitudinal
    regulatory_triangulation
+   regulatory_local_evidence
    api/index
    release_notes_0.4.1
    software_integration_scope

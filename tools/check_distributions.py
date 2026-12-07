@@ -33,6 +33,7 @@ def main():
                 for relative in [
                     "examples/public_scverse.ipynb",
                     "examples/application_gallery.ipynb",
+                    "examples/regulatory_qtl.ipynb",
                 ]:
                     reader_name = next(
                         name for name in archive.getnames() if name.endswith("/" + relative)
@@ -53,7 +54,11 @@ def main():
             or (
                 name.endswith(".ipynb")
                 and name
-                not in {"examples/public_scverse.ipynb", "examples/application_gallery.ipynb"}
+                not in {
+                    "examples/public_scverse.ipynb",
+                    "examples/application_gallery.ipynb",
+                    "examples/regulatory_qtl.ipynb",
+                }
             )
             for name in members
         )
@@ -137,6 +142,15 @@ def main():
                 env=env,
                 check=True,
             )
+            shutil.copy2(
+                root / "examples/regulatory_local_files.py", outside / "regulatory_local_files.py"
+            )
+            subprocess.run(
+                [str(python), "regulatory_local_files.py", "--outdir", "regulatory-local-review"],
+                cwd=outside,
+                env=env,
+                check=True,
+            )
             subprocess.run(
                 [
                     str(python),
@@ -148,8 +162,24 @@ def main():
                 check=True,
             )
             subprocess.run([str(python), "-m", "pip", "check"], check=True, env=env)
+            subprocess.run(
+                [str(python), "-m", "pip", "install", f"scrfu[parquet] @ {artifact.as_uri()}"],
+                check=True,
+                env=env,
+            )
+            subprocess.run(
+                [
+                    str(python),
+                    "-c",
+                    "import pandas as pd; import scrfu; pd.read_csv('regulatory-evidence.tsv', sep='\\t').to_parquet('regulatory-evidence.parquet', index=False); source = scrfu.tl.RegulatoryEvidenceSource('regulatory-evidence.parquet', 'eqtl', 'parquet', 'GRCh38', 'synthetic', 'ref-alt'); result = scrfu.tl.lookup_regulatory_evidence([source], ['1:10:A:G'], candidate_genome_build='GRCh38'); assert len(result.tables['eqtl']) == 1",
+                ],
+                cwd=outside,
+                env=env,
+                check=True,
+            )
+            subprocess.run([str(python), "-m", "pip", "check"], check=True, env=env)
             print(
-                f"PASS: {artifact.name}: core-only then plotting-extra gallery, saved-assignment, UMAP and synthetic publication-panel examples outside checkout",
+                f"PASS: {artifact.name}: core-only then plotting-extra gallery, saved-assignment, UMAP synthetic publication-panel and local-regulatory examples outside checkout; optional Parquet lookup",
                 flush=True,
             )
 

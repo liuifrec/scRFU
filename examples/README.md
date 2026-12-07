@@ -280,3 +280,25 @@ See [the regulatory guide](../docs/regulatory_triangulation.md) for exact-match,
 reference, denominator and unsupplied-layer semantics. No downloads, assignment,
 RFU models or significance testing occur. Existing application-gallery outputs
 and expectations remain unchanged.
+
+## Local regulatory evidence, locus, overlap and network views
+
+From a reviewed checkout containing these unreleased experimental APIs, install
+`.[plotting]` (optionally `.[parquet]` for your own Parquet inputs), then run:
+
+```bash
+python examples/regulatory_local_files.py --outdir /path/to/new-synthetic-regulatory-review
+```
+
+This self-contained source script also runs by absolute path outside the checkout
+with the installed package. It creates only invented local TSV inputs, validates
+complete scanned rows, compares explicit synthetic counts, and exports editable
+PDF/SVG, PNG, full selected source tables, locus/overlap tables, complete graph
+tables plus separate display subsets, audits and hashes. The output-free
+[`regulatory_qtl.ipynb`](regulatory_qtl.ipynb) shows each public API call. Keep
+`regulatory_local_files.py` beside a copied notebook and execute with the installed
+package environment (`nbformat`, `nbclient`, `ipykernel` are execution tools, not
+scRFU runtime dependencies).
+No backend, real data or online service is invoked. See the
+[walkthrough and coverage limitations](../docs/regulatory_local_evidence.md).
+The existing `regulatory_overlap.py` three-unit demonstration remains unchanged.

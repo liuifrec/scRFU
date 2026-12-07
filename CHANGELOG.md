@@ -2,6 +2,17 @@
 
 ## 0.5.0.dev0 — unreleased
 
+- Add experimental bounded-batch local TSV/CSV/gzip and optional Parquet evidence
+  lookup with explicit build/schema/allele policy, complete accessed-row validation,
+  streaming checksums and separate selected/unresolved/unavailable coverage audits.
+  Propagate lookup policy into triangulation and disable incomplete credible-set
+  denominators; ordinary full-table behavior remains unchanged.
+- Add typed regulatory locus, three-unit overlap and variant-to-target network
+  preparation with composable Matplotlib views. Preserve original outcome scales and exact variant
+  distinctions; require an explicit zero-p plotting policy. Include synthetic
+  PDF/SVG/PNG exports, an executable output-free notebook, complete source tables,
+  independent count checks and a process-memory benchmark.
+
 - Reduce regulatory normalization and sparse matching overhead while preserving
   content-based record IDs, full validation/QC and credible-set membership.
   Publish a reproducible synthetic benchmark (no timing assertions in CI).
