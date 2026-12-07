@@ -17,6 +17,7 @@ from ._vdj_plots import (
 from .downstream import RFUOverlapResult, RFUPseudobulkResult
 from .regulatory import RegulatoryTriangulationResult
 from .regulatory_locus import RegulatoryLocusResult
+from .regulatory_network import RegulatoryNetworkResult
 from .regulatory_overlap_plot import RegulatoryOverlapPlot, prepare_regulatory_overlap_plot
 from .regulatory_summary import RegulatoryOverlapSummary
 from .summary import aggregate_rfu
@@ -669,6 +670,7 @@ def rfu_antigen_bubble(
 __all__ = [
     "regulatory_locus",
     "regulatory_overlap",
+    "regulatory_network",
     "rfu_umap",
     "rfu_vj_usage",
     "rfu_cdr3_spectratype",
@@ -955,4 +957,117 @@ def regulatory_overlap(
         f"Unresolved RFU-QTL records: {original['unresolved_rfu_records']}; unsupplied: {unsupplied}\n{qualifier}",
         fontsize="small",
     )
+    return ax
+
+
+def regulatory_network(
+    result: RegulatoryNetworkResult,
+    *,
+    ax: Axes | None = None,
+    palette: Mapping[str, Any] | None = None,
+    node_size: float = 55,
+    labels: bool = True,
+    legend: bool = True,
+    fontsize: float = 8,
+    rasterized: bool = False,
+) -> Axes:
+    """Draw the prepared, bounded variant-to-target association graph.
+
+    Full nodes/edges remain in result.nodes/result.edges; only display tables
+    are drawn. Constant node_size is area in points squared, not significance
+    or abundance. Colors identify variant/RFU/gene/peak/trait namespaces.
+    All edges are actual supplied associations; no gene-to-peak or mediation
+    edges, sequence distances or causal arrows are created. Exact matches only.
+    Return the supplied/new Axes. No automatic save/show or layout dependency.
+    """
+    if not isinstance(result, RegulatoryNetworkResult):
+        raise TypeError("Expected prepared RegulatoryNetworkResult")
+    if not np.isfinite(node_size) or node_size <= 0 or not np.isfinite(fontsize) or fontsize <= 0:
+        raise ValueError("node_size and fontsize must be positive and finite")
+    colors = {
+        "rfu": "#0072B2",
+        "variant": "#666666",
+        "gene": "#D55E00",
+        "peak": "#009E73",
+        "trait": "#CC79A7",
+    }
+    if palette is not None:
+        if set(palette) - set(colors):
+            raise ValueError("Palette keys must be rfu, variant, gene, peak or trait")
+        colors.update(palette)
+    ax = _get_ax(ax)
+    nodes = result.display_nodes.set_index("node_id")
+    for edge in result.display_edges.itertuples(index=False):
+        left, right = nodes.loc[edge.source], nodes.loc[edge.target]
+        ax.plot(
+            [left.x, right.x],
+            [left.y, right.y],
+            color=colors[right.kind],
+            linewidth=0.8,
+            alpha=0.65,
+            zorder=1,
+        )
+    for kind, color in colors.items():
+        group = nodes.loc[nodes.kind.eq(kind)]
+        if len(group):
+            ax.scatter(
+                group.x,
+                group.y,
+                s=node_size,
+                color=color,
+                label={
+                    "rfu": "RFU",
+                    "variant": "Variant",
+                    "gene": "Gene",
+                    "peak": "Peak",
+                    "trait": "Trait",
+                }[kind],
+                zorder=2,
+                rasterized=rasterized,
+            )
+    if labels:
+        for node in nodes.itertuples():
+            if node.kind == "variant":
+                x, y, align, label = node.x, node.y + 0.035, "center", node.label
+            elif node.kind == "rfu":
+                x, y, align, label = node.x - 0.05, node.y, "right", node.label
+            else:
+                x, y, align = node.x + 0.05, node.y, "left"
+                label = (
+                    node.label
+                    + "\n"
+                    + " / ".join(
+                        str(value) for value in (node.source, node.context) if pd.notna(value)
+                    )
+                )
+            ax.text(
+                x,
+                y,
+                label,
+                ha=align,
+                va="center",
+                fontsize=fontsize,
+                bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.8, "pad": 0.4},
+            )
+    if nodes.empty:
+        ax.text(
+            0.5,
+            0.5,
+            "No resolved associations in selected display",
+            ha="center",
+            va="center",
+            transform=ax.transAxes,
+        )
+    if legend and len(nodes):
+        ax.legend(
+            frameon=False,
+            fontsize=fontsize,
+            loc="upper center",
+            bbox_to_anchor=(0.5, -0.01),
+            ncols=5,
+        )
+    ax.set_xlim(-0.6 if labels else -0.1, 3.1 if labels else 2.1)
+    ax.set_ylim(0, 1.04)
+    ax.set_axis_off()
+    ax.set_title("Supplied variant-to-target associations (exact ordered matches)")
     return ax

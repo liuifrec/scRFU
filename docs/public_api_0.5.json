@@ -1407,6 +1407,15 @@
     {
       "has_docstring": true,
       "module": "scrfu.pl",
+      "name": "regulatory_network",
+      "namespace": "scrfu.pl",
+      "result_type": "Axes",
+      "signature": "(result: 'RegulatoryNetworkResult', *, ax: 'Axes | None' = None, palette: 'Mapping[str, Any] | None' = None, node_size: 'float' = 55, labels: 'bool' = True, legend: 'bool' = True, fontsize: 'float' = 8, rasterized: 'bool' = False) -> 'Axes'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.pl",
       "name": "regulatory_overlap",
       "namespace": "scrfu.pl",
       "result_type": "Axes",
@@ -1442,6 +1451,15 @@
     },
     {
       "has_docstring": true,
+      "module": "scrfu.regulatory_network",
+      "name": "RegulatoryNetworkResult",
+      "namespace": "scrfu.tl",
+      "result_type": "None",
+      "signature": "(nodes: 'pd.DataFrame', edges: 'pd.DataFrame', display_nodes: 'pd.DataFrame', display_edges: 'pd.DataFrame', provenance: 'dict[str, Any]') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
       "module": "scrfu.regulatory_overlap_plot",
       "name": "RegulatoryOverlapPlot",
       "namespace": "scrfu.tl",
@@ -1465,6 +1483,15 @@
       "namespace": "scrfu.tl",
       "result_type": "RegulatoryLocusResult",
       "signature": "(rfu_qtl: 'pd.DataFrame', *, genome_build: 'str', chromosome: 'str', start: 'int', end: 'int', eqtl: 'pd.DataFrame | None' = None, caqtl: 'pd.DataFrame | None' = None, gwas: 'pd.DataFrame | None' = None, rfu_label: 'str | None' = None, gene: 'str | None' = None, peak: 'str | None' = None, trait: 'str | None' = None, source: 'str | None' = None, context: 'str | None' = None, reference_identity: 'Any' = None, measure: 'str | Mapping[str, str]' = 'neg_log10_pvalue', zero_pvalue: 'str' = 'raise', pvalue_floor: 'float | None' = None, input_metadata: 'Mapping[str, Mapping[str, Any]] | None' = None) -> 'RegulatoryLocusResult'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.regulatory_network",
+      "name": "prepare_regulatory_network",
+      "namespace": "scrfu.tl",
+      "result_type": "RegulatoryNetworkResult",
+      "signature": "(result: 'RegulatoryTriangulationResult', *, rfu_labels: 'Sequence[str] | None' = None, variant_keys: 'Sequence[str] | None' = None, max_variants: 'int | None' = 8, max_nodes: 'int' = 60) -> 'RegulatoryNetworkResult'",
       "stability": "experimental"
     },
     {
