@@ -21,6 +21,11 @@ fields are tracked in the public API snapshot.
    scrfu.tl.RegulatoryEvidenceSchema
    scrfu.tl.RegulatoryTriangulationResult
    scrfu.tl.RegulatoryOverlapSummary
+   scrfu.tl.RegulatoryEvidenceSource
+   scrfu.tl.RegulatoryLookupResult
+   scrfu.tl.RegulatoryLocusResult
+   scrfu.tl.RegulatoryNetworkResult
+   scrfu.tl.RegulatoryOverlapPlot
    scrfu.adapters.AdapterResult
    scrfu.io.ReceptorCacheData
 

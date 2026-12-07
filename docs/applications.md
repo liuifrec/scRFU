@@ -188,6 +188,10 @@ Even exact same-variant overlap would not establish colocalization, mediation,
 direction, antigen specificity or radiation/CH effects. No QTL search runs here.
 Do not transfer RFU numbers to cell datasets without proven reference identity.
 See the [evidence definitions and limitations](regulatory_triangulation.md).
+For a complete local-file workflow, use the [synthetic regulatory notebook and
+script](regulatory_local_evidence.md): selective lookup, reference-aware integration,
+aligned locus tracks, three-unit overlap and bounded association networks. This
+additional demonstration retains the five applications and their original counts.
 
 ## Reuse and review
 

@@ -314,8 +314,9 @@ Example manifest (all paths relative to the manifest):
 file. `files` may contain association and fine-mapping exports: they remain
 separate evidence records so PIP-only rows are not assigned effects from an
 unverified join. Row-level metadata is preserved; manifest source/release values
-provide defaults. Per-file `sep: ","` supports CSV; Parquet/RDS exports must first
-be converted locally to delimited tables (no new readers/dependencies are added).
+provide defaults. Per-file `sep: ","` supports CSV. This source-specific adapter consumes delimited
+files. Canonical Parquet can use the separate optional
+[generic reader](regulatory_local_evidence.md); RDS needs explicit local conversion.
 
 For differing headers use a per-file `column_map` from source to canonical names,
 plus `variant_column` when IDs have merge suffixes. Mapped columns are the names
@@ -513,7 +514,7 @@ an unresolved variant, and GWAS was not supplied. Those states are explicit in
 the outputs and are not biological null results. No assignment, QTL search,
 formal colocalization or causal interpretation is performed.
 
-## Measured performance and next reader phase
+## Measured performance and local evidence access
 
 The synthetic benchmark (`benchmarks/REGULATORY.md` and `benchmarks/regulatory.py`) documents process-isolated
 measurements, input hashes, peak Linux resident memory and seven-component
@@ -521,22 +522,11 @@ baseline comparisons. The optimization validates all supplied records and
 retains unmatched QC and full credible-set denominators; only temporary
 matching indexes are limited to relevant keys. No new core dependency is added.
 
-A future local-file reader could expose a typed `EvidenceReadResult` containing
-canonical selected records, coverage/exclusions and a source manifest, for
-example `read_evidence(paths, schema=..., candidate_variants=..., chunksize=...)`.
-This is a **proposal, not an available API**. A schema must explicitly specify
-source columns, genome build, ordered allele convention, effect allele/scale,
-context and conditional-signal metadata. Candidate lookup must state whether
-reversed ordered keys are requested. TSV/CSV chunking would be core; Parquet
-batch scanning would remain an optional PyArrow extra.
-
-The existing Matos lookup already verifies archives, extracts selected chromosome
-files and scans Parquet batches of 100,000 records. A reusable successor should
-record versioned source checksums, rows scanned/selected/excluded, malformed and
-unresolved identifiers, covered chromosomes/contexts, absent files and supplied
-versus unavailable layers. An empty selection cannot establish complete coverage.
-Selective lookup cannot supply complete credible-set denominators unless full
-set memberships are separately retained. Incomplete significance metadata must
-remain unknown. Do not infer allele order from a filename or ALT, harmonize
-references implicitly, or treat a reader as a reference-mapping engine. No generic
-ingestion framework or large archive download is part of this change.
+The experimental local-file reader is now implemented as
+`tl.lookup_regulatory_evidence`, with explicit source schemas, streaming checksums,
+complete accessed-row validation, coverage/unavailable-source auditing and optional
+Parquet. Its integration route disables credible-set statistics for incomplete
+selected subsets. See [selective local evidence and regulatory figures](regulatory_local_evidence.md)
+for the API, synthetic example, aligned locus tracks and variant-to-target association network.
+The existing source-specific Matos archive verification and RfuWAS adapter remain
+unchanged; no large real archive is downloaded.

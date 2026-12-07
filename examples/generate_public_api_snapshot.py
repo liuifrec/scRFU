@@ -9,6 +9,17 @@ import json
 from pathlib import Path
 
 EXPERIMENTAL_TL = {
+    "RegulatoryOverlapSummary",
+    "RegulatoryOverlapPlot",
+    "prepare_regulatory_overlap_plot",
+    "regulatory_overlap_summary",
+    "RegulatoryEvidenceSource",
+    "RegulatoryLookupResult",
+    "lookup_regulatory_evidence",
+    "RegulatoryLocusResult",
+    "prepare_regulatory_locus",
+    "RegulatoryNetworkResult",
+    "prepare_regulatory_network",
     "RegulatoryEvidenceSchema",
     "RegulatoryTriangulationResult",
     "credible_set_overlap",
@@ -101,7 +112,7 @@ def main() -> None:
                 stability = "experimental"
             elif namespace == "scrfu.tl" and name in COMPATIBILITY_TL:
                 stability = "compatibility"
-            elif namespace == "scrfu.pl" and name.startswith("regulatory_evidence_"):
+            elif namespace == "scrfu.pl" and name.startswith("regulatory_"):
                 stability = "experimental"
             entries.append(_entry(namespace, name, stability))
     bcr = importlib.import_module("scrfu.bcr")

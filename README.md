@@ -149,3 +149,9 @@ coordinates and labels. For real cells and original RNA coordinates, use the
 source and either a matching verified saved assignment/manifest or an authorized
 external RFU backend. There is no silent mock fallback. Biological data, executed
 biological notebooks and upstream model assets are excluded from the distribution.
+
+Experimental regulatory development extends local evidence access with explicit
+source coverage, optional Parquet, aligned locus tracks, three-unit overlap and
+variant-to-target association networks. An executable synthetic notebook accompanies
+the public plotting recipe. See the [synthetic workflow and limits](docs/regulatory_local_evidence.md).
+These interfaces are unreleased; install the reviewed source containing them.
