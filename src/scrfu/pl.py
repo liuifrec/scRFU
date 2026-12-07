@@ -16,6 +16,7 @@ from ._vdj_plots import (
 )
 from .downstream import RFUOverlapResult, RFUPseudobulkResult
 from .regulatory import RegulatoryTriangulationResult
+from .regulatory_locus import RegulatoryLocusResult
 from .summary import aggregate_rfu
 from .vdjdb import AntigenPermutationResult
 
@@ -664,6 +665,7 @@ def rfu_antigen_bubble(
 
 
 __all__ = [
+    "regulatory_locus",
     "rfu_umap",
     "rfu_vj_usage",
     "rfu_cdr3_spectratype",
@@ -751,4 +753,105 @@ def regulatory_evidence_bar(
     ax.set_ylabel("RFUs with observed evidence")
     ax.set_title("Regulatory evidence coverage")
     ax.tick_params(axis="x", rotation=45)
+    return ax
+
+
+def regulatory_locus(
+    result: RegulatoryLocusResult,
+    *,
+    track: str | None = None,
+    ax: Axes | None = None,
+    highlight_shared: bool = True,
+    color: Any = "#0072B2",
+    shared_color: Any = "#D55E00",
+    size: float = 24,
+    legend: bool = True,
+    rasterized: bool = False,
+    title: str | None = None,
+    ylabel: str | None = None,
+) -> Axes:
+    """Draw one prepared genomic track and return its Matplotlib Axes.
+
+    Choose track from result.tracks.track_id; automatic selection requires
+    exactly one track with selected records. Compose aligned panels by passing
+    separate Axes for each track. Coordinates share the prepared interval;
+    heterogeneous effects retain separate original scales. No effect alignment,
+    significance threshold, LD, recombination map or credible set is computed.
+
+    Orange points mark exact ordered variants shared between selected RFU and
+    external records, not colocalization. An upward triangle marks a raw zero
+    p-value plotted at the caller's explicit floor. Missing/excluded measures
+    remain in the preparation result. No automatic save/show or global settings.
+    """
+    if not isinstance(result, RegulatoryLocusResult):
+        raise TypeError("regulatory_locus requires a prepared RegulatoryLocusResult")
+    if track is None:
+        populated = result.tracks.loc[result.tracks.selected_records.gt(0)]
+        if len(populated) != 1:
+            raise ValueError(
+                "Select one explicit track_id; compose different outcomes on separate Axes"
+            )
+        track = populated.track_id.iloc[0]
+    selected = result.tracks.loc[result.tracks.track_id.eq(track)]
+    if len(selected) != 1:
+        raise ValueError("track must identify exactly one prepared track_id")
+    if not np.isfinite(size) or size <= 0:
+        raise ValueError("size must be positive and finite")
+    ax = _get_ax(ax)
+    from matplotlib.ticker import FuncFormatter
+
+    info = selected.iloc[0]
+    points = result.points.loc[
+        result.points.track_id.eq(track) & result.points.plot_status.eq("plotted")
+    ]
+    labels = {"rfu_qtl": "RFU-QTL", "eqtl": "eQTL", "caqtl": "caQTL", "gwas": "GWAS"}
+    for shared in (False, True) if highlight_shared else (False,):
+        group = points.loc[points.shared_exact.eq(shared)] if highlight_shared else points
+        for censored in (False, True):
+            subset = group.loc[group.zero_p_censored.eq(censored)]
+            if subset.empty:
+                continue
+            label = "Exact shared variant" if shared else "Supplied record"
+            if censored:
+                label += " (zero p; display floor)"
+            ax.scatter(
+                subset.position.to_numpy(dtype=float),
+                subset.plot_value.to_numpy(dtype=float),
+                s=size,
+                color=shared_color if shared else color,
+                marker="^" if censored else "o",
+                label=label,
+                rasterized=rasterized,
+            )
+    if points.empty:
+        message = (
+            "Layer unsupplied or unavailable"
+            if info.status == "unsupplied_or_unavailable"
+            else "No plotted records in selected input"
+        )
+        ax.text(0.5, 0.5, message, transform=ax.transAxes, ha="center", va="center")
+        ax.set_yticks([])
+    if legend and len(points):
+        ax.legend(frameon=False, fontsize="small")
+    default_label = {
+        "neg_log10_pvalue": "−log₁₀(supplied p)",
+        "supplied_neg_log10_pvalue": "Supplied −log₁₀(p)",
+        "beta": "Effect estimate (source outcome scale)",
+        "pip": "Supplied PIP",
+        "odds_ratio": "Supplied odds ratio",
+    }[info.measure]
+    ax.set_ylabel(default_label if ylabel is None else ylabel)
+    default_title = " | ".join(
+        str(value)
+        for value in (labels[info.layer], info.target, info.source, info.context)
+        if pd.notna(value)
+    )
+    ax.set_title(default_title if title is None else title)
+    p = result.provenance
+    left, right = p["start"], p["end"]
+    ax.set_xlim((left - 0.5, right + 0.5) if left == right else (left, right))
+    ax.set_xlabel(f"{p['genome_build']} chromosome {p['chromosome']} position (bp)")
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:,.0f}"))
+    if info.measure == "pip":
+        ax.set_ylim(0, 1)
     return ax

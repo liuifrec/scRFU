@@ -60,6 +60,7 @@ from .regulatory import (
     regulatory_evidence_schema,
     regulatory_triangulation,
 )
+from .regulatory_locus import RegulatoryLocusResult, prepare_regulatory_locus
 from .regulatory_lookup import (
     RegulatoryEvidenceSource,
     RegulatoryLookupResult,
@@ -318,6 +319,8 @@ __all__ = [
     "RegulatoryEvidenceSchema",
     "RegulatoryTriangulationResult",
     "RegulatoryOverlapSummary",
+    "RegulatoryLocusResult",
+    "prepare_regulatory_locus",
     "RegulatoryEvidenceSource",
     "RegulatoryLookupResult",
     "lookup_regulatory_evidence",

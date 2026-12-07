@@ -1397,11 +1397,29 @@
     },
     {
       "has_docstring": true,
+      "module": "scrfu.pl",
+      "name": "regulatory_locus",
+      "namespace": "scrfu.pl",
+      "result_type": "Axes",
+      "signature": "(result: 'RegulatoryLocusResult', *, track: 'str | None' = None, ax: 'Axes | None' = None, highlight_shared: 'bool' = True, color: 'Any' = '#0072B2', shared_color: 'Any' = '#D55E00', size: 'float' = 24, legend: 'bool' = True, rasterized: 'bool' = False, title: 'str | None' = None, ylabel: 'str | None' = None) -> 'Axes'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
       "module": "scrfu.regulatory_lookup",
       "name": "RegulatoryEvidenceSource",
       "namespace": "scrfu.tl",
       "result_type": "None",
       "signature": "(path: 'str | Path', layer: 'str', format: 'str', genome_build: 'str', source: 'str', allele_order: 'str', release: 'str | None' = None, context: 'str | None' = None, column_map: 'Mapping[str, str]' = <factory>, na_values: 'tuple[str, ...]' = ('',), boolean_columns: 'tuple[str, ...]' = (), declared_coverage: 'Mapping[str, Any] | None' = None, expected_sha256: 'str | None' = None) -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.regulatory_locus",
+      "name": "RegulatoryLocusResult",
+      "namespace": "scrfu.tl",
+      "result_type": "None",
+      "signature": "(points: 'pd.DataFrame', tracks: 'pd.DataFrame', coverage: 'pd.DataFrame', provenance: 'dict[str, Any]') -> None",
       "stability": "experimental"
     },
     {
@@ -1420,6 +1438,15 @@
       "namespace": "scrfu.tl",
       "result_type": "RegulatoryLookupResult",
       "signature": "(sources: 'Sequence[RegulatoryEvidenceSource]', candidates: 'pd.DataFrame | Sequence[str]', *, candidate_genome_build: 'str | None' = None, chunksize: 'int | None' = 100000, allow_allele_reversal: 'bool' = False, missing_files: 'str' = 'raise') -> 'RegulatoryLookupResult'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.regulatory_locus",
+      "name": "prepare_regulatory_locus",
+      "namespace": "scrfu.tl",
+      "result_type": "RegulatoryLocusResult",
+      "signature": "(rfu_qtl: 'pd.DataFrame', *, genome_build: 'str', chromosome: 'str', start: 'int', end: 'int', eqtl: 'pd.DataFrame | None' = None, caqtl: 'pd.DataFrame | None' = None, gwas: 'pd.DataFrame | None' = None, rfu_label: 'str | None' = None, gene: 'str | None' = None, peak: 'str | None' = None, trait: 'str | None' = None, source: 'str | None' = None, context: 'str | None' = None, reference_identity: 'Any' = None, measure: 'str | Mapping[str, str]' = 'neg_log10_pvalue', zero_pvalue: 'str' = 'raise', pvalue_floor: 'float | None' = None, input_metadata: 'Mapping[str, Mapping[str, Any]] | None' = None) -> 'RegulatoryLocusResult'",
       "stability": "experimental"
     }
   ],
