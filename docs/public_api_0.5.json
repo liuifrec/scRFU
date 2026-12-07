@@ -1376,6 +1376,24 @@
       "result_type": "LongitudinalPresenceResult",
       "module": "scrfu.visualization",
       "has_docstring": true
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.regulatory_summary",
+      "name": "RegulatoryOverlapSummary",
+      "namespace": "scrfu.tl",
+      "result_type": "None",
+      "signature": "(variants: 'pd.DataFrame', variant_rfu: 'pd.DataFrame', rfus: 'pd.DataFrame', counts: 'pd.DataFrame', coverage: 'pd.DataFrame', provenance: 'dict[str, Any]') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.regulatory_summary",
+      "name": "regulatory_overlap_summary",
+      "namespace": "scrfu.tl",
+      "result_type": "RegulatoryOverlapSummary",
+      "signature": "(result: 'RegulatoryTriangulationResult', *, include_reversed: 'bool' = False, conditional_col: 'str | None' = None) -> 'RegulatoryOverlapSummary'",
+      "stability": "experimental"
     }
   ],
   "release_line": "0.5",

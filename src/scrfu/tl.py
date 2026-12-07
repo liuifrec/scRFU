@@ -60,6 +60,7 @@ from .regulatory import (
     regulatory_evidence_schema,
     regulatory_triangulation,
 )
+from .regulatory_summary import RegulatoryOverlapSummary, regulatory_overlap_summary
 from .repertoire import repertoire_metrics
 from .scverse import (
     ScverseRFUResult,
@@ -311,6 +312,8 @@ __all__ = [
     "permute_fixed_groups",
     "RegulatoryEvidenceSchema",
     "RegulatoryTriangulationResult",
+    "RegulatoryOverlapSummary",
+    "regulatory_overlap_summary",
     "credible_set_overlap",
     "join_regulatory_summary",
     "normalize_regulatory_variants",

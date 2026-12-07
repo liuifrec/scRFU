@@ -15,7 +15,6 @@ import importlib.metadata
 import json
 import pickle
 import platform
-import resource
 import time
 from dataclasses import fields
 from pathlib import Path
@@ -101,6 +100,10 @@ def generate(directory):
 
 
 def run(input_path, output, profile=False):
+    if platform.system() != "Linux":
+        raise RuntimeError("This peak-process-RSS benchmark is defined for Linux")
+    import resource
+
     import scrfu
     import scrfu.regulatory as regulatory
 

@@ -441,3 +441,102 @@ unresolved variants and RFU labels that will not join; it does not drop rows to
 manufacture compatibility. External genomic evidence need not declare an RFU
 reference. The publication-specific RfuWAS reference correspondence remains
 unresolved; these checks do not establish equivalence to a local RFU reference.
+
+## Exact-variant overlap at three counting units
+
+`tl.regulatory_overlap_summary(result)` derives new descriptive tables from the
+validated input associations and **individual pairwise matches**. It does not
+reuse the RFU-level union as evidence of same-variant support. The experimental
+`tl.RegulatoryOverlapSummary` contains:
+
+| Field | Unit and denominator |
+|---|---|
+| `variants` | One unique resolved `(genome_build, variant_key)` in the RFU-QTL input |
+| `variant_rfu` | One unique resolved `(genome_build, variant_key, rfu_label)` |
+| `rfus` | One RFU label in the input, including RFUs with unresolved variants |
+| `counts` | Long table of `level`, `metric`, nullable `n`, complete `denominator`, `fraction` |
+| `coverage` | Per-layer supplied status, input/unique/duplicate records, included matches, unmatched/excluded records and unresolved unique records |
+| `provenance` | Match policy, identities, reference audit, supplied layers, denominators, unresolved RFU records and original triangulation provenance |
+
+Variants use ordered REF/ALT **and build**. Default summaries include exact
+ordered matches only, even if the original triangulation allowed reversal.
+`include_reversed=True` admits only reversals already present in the result;
+no rematching occurs. `n_exact_pairs` and `n_reversed_pairs` remain distinct,
+as do their provenance totals. Ordered keys are never merged. Each unit records
+RFU-QTL records, matched pairs and unique external records; a single external
+record may participate in multiple RFU pairs. Duplicate input records do not
+inflate unique variants or variant–RFU counts. Different sources, contexts and
+conditional signals retain their original record identities.
+
+`has_eqtl`, `has_caqtl` and `has_gwas` describe supplied evidence separately.
+Joint categories are `eqtl_only`, `caqtl_only`, `same_variant_eqtl_caqtl` and
+`neither_eqtl_caqtl`. At RFU level, `eqtl_caqtl_union` may combine different
+variants; `different_variants_only` identifies that union without a supported
+same-variant pair. The marginal and joint metrics overlap and must not all be
+summed. High-PIP metrics (`eqtl_high_pip`, etc.) mean at least one supplied
+external PIP meets the **original** threshold. Missing PIP does not become
+high-PIP evidence or a negative fine-mapping test.
+
+Conditional evidence is independent of PIP. Opt in with
+`conditional_col="independent"` only when that retained external Boolean column
+has the intended source definition. No name or significance threshold is guessed.
+Without a declared column, conditional status is unknown; missing values remain
+unknown unless positive support exists for that unit. A count is unknown when
+its unit statuses are not fully known. Unsupplied evidence layers and their
+joint categories have nullable counts rather than negative-association claims.
+Supplied empty layers mean no support observed in those inputs. Fractions at
+zero denominators remain undefined. Unresolved RFU-QTL variants cannot enter
+resolved-variant denominators but remain in coverage and the RFU denominator.
+
+```python
+import scrfu
+result = scrfu.tl.regulatory_triangulation(rfu_qtl, eqtl=eqtl, caqtl=caqtl)
+overlap = scrfu.tl.regulatory_overlap_summary(result, conditional_col="independent")
+overlap.counts.to_csv("overlap_counts.tsv", sep="\t", index=False)
+overlap.coverage.to_csv("input_coverage.tsv", sep="\t", index=False)
+# Export overlap.provenance with json.dump(..., allow_nan=False).
+```
+
+The entirely synthetic source-checkout example is
+`examples/regulatory_overlap.py`. Install this checkout with
+`python -m pip install '.[plotting]'`, then run:
+
+```bash
+python examples/regulatory_overlap.py --outdir /path/to/new-regulatory-demo
+```
+
+The script uses existing `pl.rfu_metric_heatmap` supplied-Axes composition,
+exports editable PDF/SVG plus PNG, full input and output tables, a JSON audit
+and hashed manifest. All data are invented. RFU A has eQTL/caQTL evidence at
+different variants; RFUs B and C share one same-variant-supported key. RFU D has
+an unresolved variant, and GWAS was not supplied. Those states are explicit in
+the outputs and are not biological null results. No assignment, QTL search,
+formal colocalization or causal interpretation is performed.
+
+## Measured performance and next reader phase
+
+The synthetic benchmark (`benchmarks/REGULATORY.md` and `benchmarks/regulatory.py`) documents process-isolated
+measurements, input hashes, peak Linux resident memory and seven-component
+baseline comparisons. The optimization validates all supplied records and
+retains unmatched QC and full credible-set denominators; only temporary
+matching indexes are limited to relevant keys. No new core dependency is added.
+
+A future local-file reader could expose a typed `EvidenceReadResult` containing
+canonical selected records, coverage/exclusions and a source manifest, for
+example `read_evidence(paths, schema=..., candidate_variants=..., chunksize=...)`.
+This is a **proposal, not an available API**. A schema must explicitly specify
+source columns, genome build, ordered allele convention, effect allele/scale,
+context and conditional-signal metadata. Candidate lookup must state whether
+reversed ordered keys are requested. TSV/CSV chunking would be core; Parquet
+batch scanning would remain an optional PyArrow extra.
+
+The existing Matos lookup already verifies archives, extracts selected chromosome
+files and scans Parquet batches of 100,000 records. A reusable successor should
+record versioned source checksums, rows scanned/selected/excluded, malformed and
+unresolved identifiers, covered chromosomes/contexts, absent files and supplied
+versus unavailable layers. An empty selection cannot establish complete coverage.
+Selective lookup cannot supply complete credible-set denominators unless full
+set memberships are separately retained. Incomplete significance metadata must
+remain unknown. Do not infer allele order from a filename or ALT, harmonize
+references implicitly, or treat a reader as a reference-mapping engine. No generic
+ingestion framework or large archive download is part of this change.
