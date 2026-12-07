@@ -1406,6 +1406,15 @@
     },
     {
       "has_docstring": true,
+      "module": "scrfu.pl",
+      "name": "regulatory_overlap",
+      "namespace": "scrfu.pl",
+      "result_type": "Axes",
+      "signature": "(summary: 'RegulatoryOverlapSummary | RegulatoryOverlapPlot', *, level: 'str | None' = None, view: 'str | None' = None, normalize: 'bool' = False, ax: 'Axes | None' = None, palette: 'Mapping[str, Any] | None' = None) -> 'Axes'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
       "module": "scrfu.regulatory_lookup",
       "name": "RegulatoryEvidenceSource",
       "namespace": "scrfu.tl",
@@ -1433,6 +1442,15 @@
     },
     {
       "has_docstring": true,
+      "module": "scrfu.regulatory_overlap_plot",
+      "name": "RegulatoryOverlapPlot",
+      "namespace": "scrfu.tl",
+      "result_type": "None",
+      "signature": "(counts: 'pd.DataFrame', provenance: 'dict[str, Any]') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
       "module": "scrfu.regulatory_lookup",
       "name": "lookup_regulatory_evidence",
       "namespace": "scrfu.tl",
@@ -1447,6 +1465,15 @@
       "namespace": "scrfu.tl",
       "result_type": "RegulatoryLocusResult",
       "signature": "(rfu_qtl: 'pd.DataFrame', *, genome_build: 'str', chromosome: 'str', start: 'int', end: 'int', eqtl: 'pd.DataFrame | None' = None, caqtl: 'pd.DataFrame | None' = None, gwas: 'pd.DataFrame | None' = None, rfu_label: 'str | None' = None, gene: 'str | None' = None, peak: 'str | None' = None, trait: 'str | None' = None, source: 'str | None' = None, context: 'str | None' = None, reference_identity: 'Any' = None, measure: 'str | Mapping[str, str]' = 'neg_log10_pvalue', zero_pvalue: 'str' = 'raise', pvalue_floor: 'float | None' = None, input_metadata: 'Mapping[str, Mapping[str, Any]] | None' = None) -> 'RegulatoryLocusResult'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.regulatory_overlap_plot",
+      "name": "prepare_regulatory_overlap_plot",
+      "namespace": "scrfu.tl",
+      "result_type": "RegulatoryOverlapPlot",
+      "signature": "(summary: 'RegulatoryOverlapSummary', *, level: 'str' = 'variant', view: 'str' = 'exclusive') -> 'RegulatoryOverlapPlot'",
       "stability": "experimental"
     }
   ],

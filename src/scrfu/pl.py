@@ -17,6 +17,8 @@ from ._vdj_plots import (
 from .downstream import RFUOverlapResult, RFUPseudobulkResult
 from .regulatory import RegulatoryTriangulationResult
 from .regulatory_locus import RegulatoryLocusResult
+from .regulatory_overlap_plot import RegulatoryOverlapPlot, prepare_regulatory_overlap_plot
+from .regulatory_summary import RegulatoryOverlapSummary
 from .summary import aggregate_rfu
 from .vdjdb import AntigenPermutationResult
 
@@ -666,6 +668,7 @@ def rfu_antigen_bubble(
 
 __all__ = [
     "regulatory_locus",
+    "regulatory_overlap",
     "rfu_umap",
     "rfu_vj_usage",
     "rfu_cdr3_spectratype",
@@ -854,4 +857,102 @@ def regulatory_locus(
     ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:,.0f}"))
     if info.measure == "pip":
         ax.set_ylim(0, 1)
+    return ax
+
+
+def regulatory_overlap(
+    summary: RegulatoryOverlapSummary | RegulatoryOverlapPlot,
+    *,
+    level: str | None = None,
+    view: str | None = None,
+    normalize: bool = False,
+    ax: Axes | None = None,
+    palette: Mapping[str, Any] | None = None,
+) -> Axes:
+    """Plot exclusive intersections or explicitly overlapping evidence marginals.
+
+    Accept a Phase I RegulatoryOverlapSummary or prepared RegulatoryOverlapPlot.
+    For a summary, omitted level/view mean variant/exclusive; for a prepared
+    object they retain its declared choices. Supported units are variant,
+    variant_rfu and rfu. Views are exclusive, marginal, high_pip or conditional.
+    RFU exclusive categories split same-variant from different-variant unions.
+    Normalization uses the complete unit denominator; unknown/zero-denominator
+    fractions are never replaced with zero. No counts are recomputed from cells.
+    Return the supplied/new Axes; no automatic save/show or source mutation.
+    """
+    if isinstance(summary, RegulatoryOverlapPlot):
+        prepared = summary
+        if (level is not None and level != prepared.provenance["level"]) or (
+            view is not None and view != prepared.provenance["view"]
+        ):
+            raise ValueError("level/view conflict with the prepared overlap display")
+    else:
+        prepared = prepare_regulatory_overlap_plot(
+            summary,
+            level="variant" if level is None else level,
+            view="exclusive" if view is None else view,
+        )
+    if not isinstance(normalize, bool):
+        raise ValueError("normalize must be Boolean")
+    colors = {
+        "eqtl_only": "#0072B2",
+        "caqtl_only": "#E69F00",
+        "same_variant_eqtl_caqtl": "#009E73",
+        "different_variants_only": "#CC79A7",
+        "neither_eqtl_caqtl": "#999999",
+    }
+    if palette is not None:
+        if set(palette) - set(prepared.counts.metric):
+            raise ValueError("Palette keys must be metrics in this prepared view")
+        colors.update(palette)
+    ax = _get_ax(ax)
+    values = prepared.counts.fraction if normalize else prepared.counts.n
+    maximum = 1.0 if normalize else max(1.0, float(values.max()) if values.notna().any() else 1.0)
+    for y, (_, row) in enumerate(prepared.counts.iterrows()):
+        value = row.fraction if normalize else row.n
+        if pd.isna(row.n):
+            label = (
+                "Unknown: layer not supplied"
+                if row.status == "unsupplied_layer"
+                else "Unknown: conditional metadata"
+            )
+            x = 0
+        elif pd.isna(value):
+            label, x = f"Undefined ({int(row.n)} / {row.denominator})", 0
+        else:
+            ax.barh(y, float(value), color=colors.get(row.metric, "#0072B2"), height=0.65)
+            label, x = f"{int(row.n)} / {row.denominator}", float(value)
+        ax.text(x + maximum * 0.02, y, label, va="center", fontsize="small")
+    ax.set_yticks(range(len(prepared.counts)), prepared.counts.label)
+    ax.invert_yaxis()
+    ax.set_xlim(0, maximum * 1.4)
+    p, original = prepared.provenance, prepared.provenance["summary"]
+    unit = {
+        "variant": "Genomic variants",
+        "variant_rfu": "Variant–RFU associations",
+        "rfu": "Distinct RFUs",
+    }[p["level"]]
+    kind = {
+        "exclusive": "Exclusive eQTL/caQTL intersections",
+        "marginal": "Observed marginals (overlap)",
+        "high_pip": f"Supplied PIP ≥ {original['pip_threshold']:g} (overlap)",
+        "conditional": f"Conditional: {original['conditional_col']} (overlap)",
+    }[p["view"]]
+    ax.set_title(f"{unit}\n{kind}")
+    policy = "Exact + reversed matches" if original["include_reversed"] else "Exact ordered matches"
+    unsupplied = (
+        ", ".join(layer for layer, supplied in original["layer_supplied"].items() if not supplied)
+        or "none"
+    )
+    qualifier = (
+        "RFU denominator retains unresolved records"
+        if p["level"] == "rfu"
+        else "Unresolved variants excluded from this denominator"
+    )
+    ax.set_xlabel(
+        f"{'Fraction' if normalize else 'Count'}; full denominator = {p['denominator']}\n"
+        f"{policy}: {original['included_exact_pairs']} exact / {original['included_reversed_pairs']} reversed pairs\n"
+        f"Unresolved RFU-QTL records: {original['unresolved_rfu_records']}; unsupplied: {unsupplied}\n{qualifier}",
+        fontsize="small",
+    )
     return ax
