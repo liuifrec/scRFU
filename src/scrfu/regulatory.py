@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 from collections.abc import Mapping
+from copy import deepcopy
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -342,6 +343,30 @@ def _rfu_reference_audit(frame: pd.DataFrame, *, context: str) -> dict[str, Any]
     }
 
 
+def _lookup_metadata(table: pd.DataFrame | None, meta: dict, layer: str) -> dict | None:
+    """Retain selective-source restrictions supplied explicitly or in attrs."""
+    attached = table.attrs.get("scrfu_regulatory_lookup") if table is not None else None
+    declared = meta.get("regulatory_lookup")
+    if attached is not None and declared is not None and attached != declared:
+        raise ValueError("Conflicting regulatory lookup audits in attrs and input_metadata")
+    audit = attached if attached is not None else declared
+    if audit is None:
+        return None
+    if (
+        not isinstance(audit, dict)
+        or audit.get("method") != "selective_local_regulatory_lookup"
+        or audit.get("layer") != layer
+        or audit.get("credible_set_membership_complete") is not False
+    ):
+        raise ValueError("Invalid or incompatible regulatory lookup audit")
+    if not isinstance(audit.get("accessed_files"), int) or audit["accessed_files"] < 0:
+        raise ValueError("Lookup audit requires a nonnegative accessed_files count")
+    if not audit["accessed_files"] and table is not None and len(table):
+        raise ValueError("Unavailable lookup cannot contain observed evidence records")
+    meta["regulatory_lookup"] = deepcopy(audit)
+    return audit
+
+
 def _threshold(value: float) -> None:
     if not np.isfinite(value) or not 0 <= value <= 1:
         raise ValueError("pip_threshold must lie in [0, 1]")
@@ -452,6 +477,10 @@ def credible_set_overlap(
     Only overlapping set pairs are returned. Sizes refer to supplied members;
     missing PIPs are not high-PIP support. This is not statistical colocalization.
     """
+    if any(table.attrs.get("scrfu_regulatory_lookup") for table in (left, right)):
+        raise ValueError(
+            "Selective lookup tables do not establish complete credible-set membership; supply full set tables separately"
+        )
     _threshold(pip_threshold)
     a = normalize_regulatory_variants(left, layer=left_layer)
     b = normalize_regulatory_variants(right, layer=right_layer)
@@ -549,9 +578,12 @@ def regulatory_triangulation(
     metadata = dict(input_metadata or {})
     if set(metadata) - set(inputs):
         raise ValueError("input_metadata keys must be evidence layer names")
-    tables, qc, provenance_inputs = {}, [], {}
+    tables, qc, provenance_inputs, lookups = {}, [], {}, {}
     for layer, table in inputs.items():
         meta = dict(metadata.get(layer, {}))
+        lookup = _lookup_metadata(table, meta, layer)
+        if lookup is not None:
+            lookups[layer] = lookup
         frame = normalize_regulatory_variants(
             table if table is not None else pd.DataFrame(),
             layer=layer,
@@ -563,7 +595,7 @@ def regulatory_triangulation(
         tables[layer] = frame
         qc.extend(duplicates)
         provenance_inputs[layer] = {
-            "supplied": table is not None,
+            "supplied": table is not None and (lookup is None or lookup["accessed_files"] > 0),
             "input_rows": 0 if table is None else len(table),
             "unique_rows": len(frame),
             "metadata": meta,
@@ -702,7 +734,13 @@ def regulatory_triangulation(
         )
     )
     overlap_tables = [
-        _set_overlap(tables["rfu_qtl"], tables[layer], "rfu_qtl", layer, pip_threshold)
+        _set_overlap(
+            tables["rfu_qtl"] if layer not in lookups else tables["rfu_qtl"].iloc[:0],
+            tables[layer] if layer not in lookups else tables[layer].iloc[:0],
+            "rfu_qtl",
+            layer,
+            pip_threshold,
+        )
         for layer in ("eqtl", "caqtl", "gwas")
     ]
     nonempty_overlaps = [table for table in overlap_tables if not table.empty]
@@ -725,6 +763,11 @@ def regulatory_triangulation(
         "duplicate_policy": "collapse identical normalized records; retain distinct associations",
         "variant_policy": "build-aware exact keys or explicit reversed allele pairs; no liftover or strand flips",
     }
+    if lookups:
+        provenance["credible_set_scope"] = {
+            layer: "disabled_selective_lookup" if layer in lookups else "supplied_table_membership"
+            for layer in ("eqtl", "caqtl", "gwas")
+        }
     return RegulatoryTriangulationResult(
         base,
         matches,

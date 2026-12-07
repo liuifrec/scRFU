@@ -60,6 +60,11 @@ from .regulatory import (
     regulatory_evidence_schema,
     regulatory_triangulation,
 )
+from .regulatory_lookup import (
+    RegulatoryEvidenceSource,
+    RegulatoryLookupResult,
+    lookup_regulatory_evidence,
+)
 from .regulatory_summary import RegulatoryOverlapSummary, regulatory_overlap_summary
 from .repertoire import repertoire_metrics
 from .scverse import (
@@ -313,6 +318,9 @@ __all__ = [
     "RegulatoryEvidenceSchema",
     "RegulatoryTriangulationResult",
     "RegulatoryOverlapSummary",
+    "RegulatoryEvidenceSource",
+    "RegulatoryLookupResult",
+    "lookup_regulatory_evidence",
     "regulatory_overlap_summary",
     "credible_set_overlap",
     "join_regulatory_summary",

@@ -1394,6 +1394,33 @@
       "result_type": "RegulatoryOverlapSummary",
       "signature": "(result: 'RegulatoryTriangulationResult', *, include_reversed: 'bool' = False, conditional_col: 'str | None' = None) -> 'RegulatoryOverlapSummary'",
       "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.regulatory_lookup",
+      "name": "RegulatoryEvidenceSource",
+      "namespace": "scrfu.tl",
+      "result_type": "None",
+      "signature": "(path: 'str | Path', layer: 'str', format: 'str', genome_build: 'str', source: 'str', allele_order: 'str', release: 'str | None' = None, context: 'str | None' = None, column_map: 'Mapping[str, str]' = <factory>, na_values: 'tuple[str, ...]' = ('',), boolean_columns: 'tuple[str, ...]' = (), declared_coverage: 'Mapping[str, Any] | None' = None, expected_sha256: 'str | None' = None) -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.regulatory_lookup",
+      "name": "RegulatoryLookupResult",
+      "namespace": "scrfu.tl",
+      "result_type": "None",
+      "signature": "(tables: 'dict[str, pd.DataFrame]', coverage: 'pd.DataFrame', qc: 'pd.DataFrame', candidates: 'pd.DataFrame', provenance: 'dict[str, Any]') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.regulatory_lookup",
+      "name": "lookup_regulatory_evidence",
+      "namespace": "scrfu.tl",
+      "result_type": "RegulatoryLookupResult",
+      "signature": "(sources: 'Sequence[RegulatoryEvidenceSource]', candidates: 'pd.DataFrame | Sequence[str]', *, candidate_genome_build: 'str | None' = None, chunksize: 'int | None' = 100000, allow_allele_reversal: 'bool' = False, missing_files: 'str' = 'raise') -> 'RegulatoryLookupResult'",
+      "stability": "experimental"
     }
   ],
   "release_line": "0.5",
