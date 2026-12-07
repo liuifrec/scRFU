@@ -102,7 +102,7 @@ def _chromosome(value: Any) -> str | None:
     return value
 
 
-def _signature(row: pd.Series) -> str:
+def _signature(row: Mapping[str, Any]) -> str:
     values = {
         str(k): None if pd.isna(v) else v.item() if isinstance(v, np.generic) else v
         for k, v in row.items()
@@ -110,10 +110,22 @@ def _signature(row: pd.Series) -> str:
     return json.dumps(values, sort_keys=True, ensure_ascii=True, default=str)
 
 
+def _records(frame: pd.DataFrame):
+    # Same heterogeneous object representation as iterrows(), without allocating
+    # a Series per record. Keep scalar types and missing values for stable IDs.
+    columns = frame.columns
+    for values in frame.to_numpy(dtype=object):
+        yield dict(zip(columns, values, strict=True))
+
+
 def _ordered(frame: pd.DataFrame) -> pd.DataFrame:
     if frame.empty:
         return frame.reset_index(drop=True)
-    order = frame.apply(_signature, axis=1).sort_values(kind="stable").index
+    order = (
+        pd.Series([_signature(row) for row in _records(frame)], index=frame.index, dtype=object)
+        .sort_values(kind="stable")
+        .index
+    )
     return frame.loc[order].reset_index(drop=True)
 
 
@@ -196,7 +208,8 @@ def normalize_regulatory_variants(
     # ID-based filling must also work when an input position column is nullable numeric.
     frame["position"] = _map_text(frame["position"], lambda x: None if _text(x) is None else x)
     keys, positions, statuses = [], [], []
-    for index, row in enumerate(frame.to_dict(orient="records")):
+    filled = {col: [] for col in (*_COORDS, "rsid") if col != "position"}
+    for index, row in enumerate(_records(frame[[*_COORDS, "variant_id", "rsid", "effect_allele"]])):
         vid = row["variant_id"]
         parts = vid.split(":") if vid else []
         if len(parts) == 4:
@@ -204,7 +217,6 @@ def normalize_regulatory_variants(
             for col, val in zip(_COORDS, parsed, strict=True):
                 if pd.isna(row[col]):
                     row[col] = val
-                    frame.at[index, col] = val
                 else:
                     same = str(row[col]) == val
                     if col == "position":
@@ -218,11 +230,11 @@ def normalize_regulatory_variants(
             rsid = vid.lower()
             if row["rsid"] is not None and row["rsid"].lower() != rsid:
                 raise ValueError("Conflicting rsid and variant_id")
-            frame.at[index, "rsid"] = rsid
+            row["rsid"] = rsid
         if row["rsid"] is not None:
             if not re.fullmatch(r"rs\d+", row["rsid"], re.IGNORECASE):
                 raise ValueError("rsid must have the form rs123")
-            frame.at[index, "rsid"] = row["rsid"].lower()
+            row["rsid"] = row["rsid"].lower()
         pos = row["position"]
         if not pd.isna(pos):
             try:
@@ -255,6 +267,10 @@ def normalize_regulatory_variants(
             raise ValueError("effect_allele must equal ref or alt in the supplied orientation")
         keys.append(f"{row['chromosome']}:{pos}:{row['ref']}:{row['alt']}" if complete else None)
         statuses.append("resolved" if complete else "unresolved_variant_identity")
+        for col in filled:
+            filled[col].append(row[col])
+    for col, values in filled.items():
+        frame[col] = pd.Series(values, dtype=object)
     frame["position"] = pd.array(positions, dtype="Int64")
     frame["variant_key"] = pd.array(keys, dtype="string")
     frame["identity_status"] = pd.array(statuses, dtype="string")
@@ -294,19 +310,18 @@ def _threshold(value: float) -> None:
 def _deduplicate(frame: pd.DataFrame, layer: str) -> tuple[pd.DataFrame, list[dict[str, Any]]]:
     frame = frame.copy()
     frame["record_id"] = [
-        hashlib.sha256(_signature(row).encode()).hexdigest() for _, row in frame.iterrows()
+        hashlib.sha256(_signature(row).encode()).hexdigest() for row in _records(frame)
     ]
     counts = frame["record_id"].value_counts()
     frame = frame.drop_duplicates("record_id").reset_index(drop=True)
     qc = [
         _qc(row, layer, "duplicate_record", int(counts[row["record_id"]] - 1))
-        for _, row in frame.iterrows()
-        if counts[row["record_id"]] > 1
+        for row in _records(frame.loc[frame["record_id"].isin(counts.index[counts > 1])])
     ]
     return frame, qc
 
 
-def _qc(row: pd.Series, layer: str, reason: str, count: int = 1) -> dict[str, Any]:
+def _qc(row: Mapping[str, Any], layer: str, reason: str, count: int = 1) -> dict[str, Any]:
     return {
         "layer": layer,
         "record_id": row["record_id"],
@@ -321,7 +336,7 @@ def _qc(row: pd.Series, layer: str, reason: str, count: int = 1) -> dict[str, An
     }
 
 
-def _direction(left: pd.Series, right: pd.Series) -> tuple[bool, Any, float, str]:
+def _direction(left: Mapping[str, Any], right: Mapping[str, Any]) -> tuple[bool, Any, float, str]:
     if left["effect_allele"] is None or right["effect_allele"] is None:
         return False, pd.NA, np.nan, "missing_effect_allele"
     if left["strand"] == "-" or right["strand"] == "-":
@@ -520,17 +535,22 @@ def regulatory_triangulation(
     base["shared_variant_exact"] = False
     matched = []
     used: dict[str, set[str]] = {layer: set() for layer in inputs}
+    # Validate and retain every supplied record above. Only the temporary lookup
+    # index is restricted; unmatched QC and credible sets still use full tables.
+    wanted = set(base["variant_key"].dropna())
+    if allow_allele_reversal:
+        wanted.update(
+            ":".join((chrom, pos, alt, ref))
+            for chrom, pos, ref, alt in (key.split(":") for key in tuple(wanted))
+        )
     indexes = {}
-    for layer, table in tables.items():
-        if layer == "rfu_qtl":
-            continue
-        indexes[layer] = {
-            key: group
-            for key, group in table.loc[table["variant_key"].notna()].groupby(
-                "variant_key", sort=False
-            )
-        }
-    for index, rfu in base.iterrows():
+    for layer in ("eqtl", "caqtl", "gwas"):
+        table = tables[layer]
+        index_by_key = {}
+        for row in _records(table.loc[table["variant_key"].isin(wanted)]):
+            index_by_key.setdefault(row["variant_key"], []).append(row)
+        indexes[layer] = index_by_key
+    for index, rfu in enumerate(_records(base)):
         if pd.isna(rfu["variant_key"]):
             continue
         reverse = f"{rfu['chromosome']}:{rfu['position']}:{rfu['alt']}:{rfu['ref']}"
@@ -538,7 +558,7 @@ def regulatory_triangulation(
             hits = []
             for key in [rfu["variant_key"], *([reverse] if allow_allele_reversal else [])]:
                 if key in indexes[layer]:
-                    hits.extend(row for _, row in indexes[layer][key].iterrows())
+                    hits.extend(indexes[layer][key])
             if not hits:
                 continue
             base.at[index, f"has_{layer}"] = True
@@ -578,7 +598,7 @@ def regulatory_triangulation(
     base["evidence_count"] = base[[f"has_{layer}" for layer in inputs]].sum(axis=1).astype(int)
     base["evidence_tier"] = [_tier(r.has_eqtl, r.has_caqtl, r.has_gwas) for r in base.itertuples()]
     for layer, table in tables.items():
-        for _, row in table.iterrows():
+        for row in _records(table.loc[~table["record_id"].isin(used[layer])]):
             if row["record_id"] not in used[layer]:
                 reason = (
                     "unresolved_variant_identity"
