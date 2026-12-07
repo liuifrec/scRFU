@@ -1401,7 +1401,7 @@
       "name": "regulatory_locus",
       "namespace": "scrfu.pl",
       "result_type": "Axes",
-      "signature": "(result: 'RegulatoryLocusResult', *, track: 'str | None' = None, ax: 'Axes | None' = None, highlight_shared: 'bool' = True, color: 'Any' = '#0072B2', shared_color: 'Any' = '#D55E00', size: 'float' = 24, legend: 'bool' = True, rasterized: 'bool' = False, title: 'str | None' = None, ylabel: 'str | None' = None) -> 'Axes'",
+      "signature": "(result: 'RegulatoryLocusResult', *, track: 'str | None' = None, ax: 'Axes | None' = None, highlight_shared: 'bool' = True, color: 'Any' = '#0072B2', shared_color: 'Any' = '#D55E00', size: 'float' = 24, legend: 'bool' = True, rasterized: 'bool' = False, title: 'str | None' = None, ylabel: 'str | None' = None, ylim: 'tuple[float, float] | None' = None, variant_guides: 'Sequence[str] | None' = None) -> 'Axes'",
       "stability": "experimental"
     },
     {
@@ -1410,7 +1410,7 @@
       "name": "regulatory_network",
       "namespace": "scrfu.pl",
       "result_type": "Axes",
-      "signature": "(result: 'RegulatoryNetworkResult', *, ax: 'Axes | None' = None, palette: 'Mapping[str, Any] | None' = None, node_size: 'float' = 55, labels: 'bool' = True, legend: 'bool' = True, fontsize: 'float' = 8, rasterized: 'bool' = False) -> 'Axes'",
+      "signature": "(result: 'RegulatoryNetworkResult', *, ax: 'Axes | None' = None, palette: 'Mapping[str, Any] | None' = None, node_size: 'float' = 55, labels: 'bool' = True, legend: 'bool' = True, fontsize: 'float' = 8, rasterized: 'bool' = False, scope_labels: 'bool' = False) -> 'Axes'",
       "stability": "experimental"
     },
     {

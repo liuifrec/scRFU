@@ -198,6 +198,21 @@ x limits. Legend/highlight controls, colors and point rasterization are optional
 No automatic saving, showing, global Matplotlib settings, LD, recombination map,
 credible-set inference or statistical test occurs.
 
+For comparable measures, opt in to the same `ylim=(0, 8)` on each call. The
+range must contain two finite increasing numbers. Default y limits remain
+independent (PIP uses 0–1); heterogeneous effect scales are never shared
+automatically. `variant_guides=["1:1234:A:G"]` adds neutral vertical lines at
+caller-selected keys present anywhere in the prepared locus. Keys must be unique,
+exact ordered strings. A guide is drawn on a track even when it lacks that key;
+different allele keys at the same position share one line. It indicates position,
+not evidence, LD or significance. Unknown keys are rejected.
+
+Orange `highlight_shared` points mean the exact ordered key occurs in selected
+RFU records and **at least one** selected external layer. They need not have both
+eQTL and caQTL support. This is descriptive overlap, not a significance filter,
+credible-set claim or colocalization result. Neither presentation option changes
+the prepared points or denominators.
+
 ## Overlap with explicit counting units
 
 ```python
@@ -261,6 +276,13 @@ display. `max_nodes` raises rather than dropping a selected variant's edges.
 All selection settings, full/display counts and triangulation audit are retained.
 The deterministic layout uses Matplotlib only, without a graph dependency.
 
+The terms reference-qualified and source-qualified refer to **identifier
+namespaces**, not statistical significance, a qualification threshold or validated
+function. `pl.regulatory_network(network, scope_labels=True, ax=ax)` labels the
+genome build, RFU reference ID, and external source/release/context explicitly.
+Wholly reference-unannotated RFUs are labeled unverified. Compact labels remain
+the default; neither label mode changes nodes, edges or display selection.
+
 ## Executable notebook
 
 The {download}`output-free notebook <../examples/regulatory_qtl.ipynb>` shows
@@ -308,3 +330,36 @@ measured benefit is bounded peak memory for sparse selection. Complete-source
 QC counts are aggregate; obtaining every rejected source row requires a separate
 full export. No online service, indexed database, automatic significance filter,
 archive download or generic reference-mapping engine is included.
+
+## Additional counting-unit and display-control fixture
+
+The separate {download}`regulatory_counting_units.py <../examples/regulatory_counting_units.py>`
+example adds a deliberately different set of invented records. Keep
+`regulatory_local_files.py` beside it when copying outside the checkout:
+
+```bash
+python /path/to/copied/examples/regulatory_counting_units.py --outdir /path/to/new-unit-review
+```
+
+One variant belongs to two RFUs. `split_R` has eQTL and caQTL support exclusively
+at different variants, whereas `shared_R` and `shared_S` have both at the same
+variant. The resolved `no_hit_R` and unresolved `unresolved_R` remain distinguishable
+in the complete tables. A requested but unavailable GWAS file has unknown scanned
+rows and no fabricated empty negative-association table.
+
+| Unit | Complete denominator | eQTL only | caQTL only | Same-variant both | Different-variant union only | Neither observed |
+|---|---:|---:|---:|---:|---:|---:|
+| Resolved genomic variants | 4 | 1 | 1 | 1 | not applicable | 1 |
+| Resolved variant–RFU associations | 5 | 1 | 1 | 2 | not applicable | 1 |
+| RFUs, including unresolved | 5 | 0 | 0 | 2 | 1 | 2 |
+
+Duplicate evidence records and multiple targets yield 10 deduplicated pairwise
+matches but do not inflate unique units. The RFU neither-observed category
+contains one resolved no-hit RFU and one unresolved RFU; it is not evidence of
+absence. The example independently checks these counts, retains lookup coverage
+through `as_triangulation_inputs()`, and exports the exact plotted tables plus
+hashes and audits. Its additional locus view demonstrates explicit shared
+negative-log-p limits and a caller-selected positional guide. Its network view
+shows all 11 actual association edges with explicit identifier-scope labels.
+PDF, SVG and PNG outputs supplement the original example without replacing its
+figures or expectations.

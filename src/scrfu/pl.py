@@ -774,6 +774,8 @@ def regulatory_locus(
     rasterized: bool = False,
     title: str | None = None,
     ylabel: str | None = None,
+    ylim: tuple[float, float] | None = None,
+    variant_guides: Sequence[str] | None = None,
 ) -> Axes:
     """Draw one prepared genomic track and return its Matplotlib Axes.
 
@@ -786,7 +788,17 @@ def regulatory_locus(
     Orange points mark exact ordered variants shared between selected RFU and
     external records, not colocalization. An upward triangle marks a raw zero
     p-value plotted at the caller's explicit floor. Missing/excluded measures
-    remain in the preparation result. No automatic save/show or global settings.
+    remain in the preparation result. Sharing means an ordered key occurs in
+    selected RFU records and at least one selected external layer; it does not
+    require both eQTL and caQTL or imply statistical significance.
+
+    ylim explicitly sets a finite increasing display range. Reuse it only for
+    comparable measures; heterogeneous effects are never aligned automatically.
+    variant_guides lists unique exact keys present anywhere in the prepared
+    locus. Neutral vertical lines mark their positions on every requested track,
+    even if that track lacks the key. Guides do not assert sharing or LD; distinct
+    alleles at the same position share one line. Defaults leave both disabled.
+    No automatic save/show, source mutation or global settings.
     """
     if not isinstance(result, RegulatoryLocusResult):
         raise TypeError("regulatory_locus requires a prepared RegulatoryLocusResult")
@@ -802,8 +814,36 @@ def regulatory_locus(
         raise ValueError("track must identify exactly one prepared track_id")
     if not np.isfinite(size) or size <= 0:
         raise ValueError("size must be positive and finite")
+    limits = None
+    if ylim is not None:
+        try:
+            limits = np.asarray(ylim, dtype=float)
+        except (ValueError, TypeError) as exc:
+            raise ValueError("ylim requires two finite increasing numeric limits") from exc
+        if limits.shape != (2,) or not np.isfinite(limits).all() or limits[0] >= limits[1]:
+            raise ValueError("ylim requires two finite increasing numeric limits")
+    guide_positions = []
+    if variant_guides is not None:
+        if isinstance(variant_guides, (str, bytes)):
+            raise ValueError("variant_guides requires a sequence of unique prepared variant keys")
+        guides = list(variant_guides)
+        if any(not isinstance(key, str) for key in guides) or len(set(guides)) != len(guides):
+            raise ValueError("variant_guides requires a sequence of unique prepared variant keys")
+        unknown = set(guides) - set(result.points.variant_key.dropna())
+        if unknown:
+            raise ValueError(
+                f"variant_guides keys are absent from the prepared locus: {sorted(unknown)}"
+            )
+        guide_positions = sorted(
+            set(result.points.loc[result.points.variant_key.isin(guides), "position"])
+        )
     ax = _get_ax(ax)
     from matplotlib.ticker import FuncFormatter
+
+    for position in guide_positions:
+        ax.axvline(
+            position, color="#999999", linestyle=":", linewidth=0.8, zorder=0, label="_nolegend_"
+        )
 
     info = selected.iloc[0]
     points = result.points.loc[
@@ -857,7 +897,9 @@ def regulatory_locus(
     ax.set_xlim((left - 0.5, right + 0.5) if left == right else (left, right))
     ax.set_xlabel(f"{p['genome_build']} chromosome {p['chromosome']} position (bp)")
     ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:,.0f}"))
-    if info.measure == "pip":
+    if limits is not None:
+        ax.set_ylim(*limits)
+    elif info.measure == "pip":
         ax.set_ylim(0, 1)
     return ax
 
@@ -970,6 +1012,7 @@ def regulatory_network(
     legend: bool = True,
     fontsize: float = 8,
     rasterized: bool = False,
+    scope_labels: bool = False,
 ) -> Axes:
     """Draw the prepared, bounded variant-to-target association graph.
 
@@ -978,10 +1021,16 @@ def regulatory_network(
     or abundance. Colors identify variant/RFU/gene/peak/trait namespaces.
     All edges are actual supplied associations; no gene-to-peak or mediation
     edges, sequence distances or causal arrows are created. Exact matches only.
+    scope_labels=True explicitly labels genome build, RFU reference ID and
+    source/release/context when labels are drawn. These describe identifier
+    namespaces, not significance, validated function or qualification thresholds.
+    False preserves the compact labels. No metadata is used to infer edges.
     Return the supplied/new Axes. No automatic save/show or layout dependency.
     """
     if not isinstance(result, RegulatoryNetworkResult):
         raise TypeError("Expected prepared RegulatoryNetworkResult")
+    if not isinstance(scope_labels, bool):
+        raise ValueError("scope_labels must be Boolean")
     if not np.isfinite(node_size) or node_size <= 0 or not np.isfinite(fontsize) or fontsize <= 0:
         raise ValueError("node_size and fontsize must be positive and finite")
     colors = {
@@ -1040,6 +1089,31 @@ def regulatory_network(
                         str(value) for value in (node.source, node.context) if pd.notna(value)
                     )
                 )
+            if scope_labels:
+                if node.kind == "variant":
+                    label = f"{node.genome_build}\n{node.label}"
+                elif node.kind == "rfu":
+                    audit = result.provenance["reference_compatibility"]
+                    reference = (
+                        str(audit["observed_reference_identities"][0])
+                        if audit["status"] == "verified"
+                        else "unverified (not supplied)"
+                    )
+                    label = f"{node.label}\nreference ID: {reference}"
+                else:
+                    label = (
+                        str(node.label)
+                        + "\n"
+                        + "\n".join(
+                            f"{name}: {value}"
+                            for name, value in (
+                                ("source", node.source),
+                                ("release", node.release),
+                                ("context", node.context),
+                            )
+                            if pd.notna(value)
+                        )
+                    )
             ax.text(
                 x,
                 y,
@@ -1066,7 +1140,10 @@ def regulatory_network(
             bbox_to_anchor=(0.5, -0.01),
             ncols=5,
         )
-    ax.set_xlim(-0.6 if labels else -0.1, 3.1 if labels else 2.1)
+    ax.set_xlim(
+        (-1.2 if scope_labels else -0.6) if labels else -0.1,
+        3.3 if labels and scope_labels else 3.1 if labels else 2.1,
+    )
     ax.set_ylim(0, 1.04)
     ax.set_axis_off()
     ax.set_title("Supplied variant-to-target associations (exact ordered matches)")

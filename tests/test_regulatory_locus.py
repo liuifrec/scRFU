@@ -324,3 +324,77 @@ def test_saved_negative_log_p_values_reject_invalid_statistics(value):
             end=15,
             measure="supplied_neg_log10_pvalue",
         )
+
+
+def test_locus_explicit_shared_limits_guides_and_exact_highlight_semantics():
+    pytest.importorskip("matplotlib")
+    from copy import deepcopy
+
+    import matplotlib.pyplot as plt
+
+    result = prepare()
+    before = deepcopy(result)
+    fig, axes = plt.subplots(2, 1)
+    for layer, ax in zip(("rfu_qtl", "eqtl"), axes, strict=True):
+        track = result.tracks.loc[result.tracks.layer.eq(layer), "track_id"].iloc[0]
+        assert (
+            scrfu.pl.regulatory_locus(
+                result,
+                track=track,
+                ax=ax,
+                ylim=(0, 7),
+                variant_guides=["1:10:A:G", "1:20:C:T"],
+            )
+            is ax
+        )
+        assert ax.get_ylim() == (0, 7)
+        assert [line.get_xdata()[0] for line in ax.lines] == [10, 20]
+        assert all(line.get_label() == "_nolegend_" for line in ax.lines)
+    # RFU 20 matches caQTL only, not selected eQTL: highlighting is RFU–external,
+    # not a claim that both molecular layers share the same variant.
+    assert result.points.loc[
+        result.points.layer.eq("rfu_qtl") & result.points.position.eq(20), "shared_exact"
+    ].item()
+    assert not result.points.loc[result.points.layer.eq("eqtl"), "position"].eq(20).any()
+    for f in fields(result):
+        left, right = getattr(result, f.name), getattr(before, f.name)
+        if isinstance(left, pd.DataFrame):
+            pd.testing.assert_frame_equal(left, right)
+        else:
+            assert left == right
+    # Different original effect scales retain separate automatic limits.
+    effects = prepare(measure="beta")
+    fig, axes = plt.subplots(2, 1)
+    for layer, ax in zip(("rfu_qtl", "eqtl"), axes, strict=True):
+        scrfu.pl.regulatory_locus(
+            effects,
+            track=effects.tracks.loc[effects.tracks.layer.eq(layer), "track_id"].iloc[0],
+            ax=ax,
+        )
+        assert not ax.lines
+    assert axes[0].get_ylim() != axes[1].get_ylim()
+    plt.close("all")
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"ylim": (0, 0)},
+        {"ylim": (1, 0)},
+        {"ylim": (0, np.inf)},
+        {"ylim": (0,)},
+        {"ylim": ("bad", 1)},
+        {"variant_guides": "1:10:A:G"},
+        {"variant_guides": [10]},
+        {"variant_guides": ["1:10:A:G", "1:10:A:G"]},
+        {"variant_guides": ["1:999:A:G"]},
+    ],
+)
+def test_locus_invalid_display_controls_fail_without_mutating_input(kwargs):
+    pytest.importorskip("matplotlib")
+    result = prepare()
+    before = result.points.copy(deep=True)
+    track = result.tracks.track_id.iloc[0]
+    with pytest.raises(ValueError, match="ylim|variant_guides"):
+        scrfu.pl.regulatory_locus(result, track=track, **kwargs)
+    pd.testing.assert_frame_equal(result.points, before)

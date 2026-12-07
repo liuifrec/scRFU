@@ -302,3 +302,19 @@ scRFU runtime dependencies).
 No backend, real data or online service is invoked. See the
 [walkthrough and coverage limitations](../docs/regulatory_local_evidence.md).
 The existing `regulatory_overlap.py` three-unit demonstration remains unchanged.
+
+### Additional regulatory counting units and display controls
+
+With the same installed package, run:
+
+```bash
+python examples/regulatory_counting_units.py --outdir /path/to/new-unit-review
+```
+
+Keep `regulatory_local_files.py` beside this script if copying it outside the
+checkout. Three entirely synthetic PDF/SVG/PNG figures demonstrate different
+variant/variant–RFU/RFU denominators (4/5/5), explicit shared locus y limits and
+positional guides, and reference/source-scoped network labels. Full tables and
+hashes distinguish unresolved identities and an unavailable GWAS source. See the
+[enumerated counts and interpretation](../docs/regulatory_local_evidence.md#additional-counting-unit-and-display-control-fixture).
+The original regulatory notebook, fixture and five applications are unchanged.

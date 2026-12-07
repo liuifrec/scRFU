@@ -2,6 +2,11 @@
 
 ## 0.5.0.dev0 — unreleased
 
+- Add opt-in regulatory locus y limits and caller-selected variant guides, plus
+  explicit network identifier-scope labels; existing defaults and prepared data
+  remain unchanged. Add a separate synthetic counting-unit fixture with
+  independently checked denominators and unavailable-source provenance.
+
 - Add experimental bounded-batch local TSV/CSV/gzip and optional Parquet evidence
   lookup with explicit build/schema/allele policy, complete accessed-row validation,
   streaming checksums and separate selected/unresolved/unavailable coverage audits.

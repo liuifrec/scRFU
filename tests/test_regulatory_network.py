@@ -163,3 +163,39 @@ def test_experimental_development_signatures_match_intentional_additions(namespa
     module = getattr(scrfu, namespace)
     assert name in module.__all__ and entry["stability"] == "experimental"
     assert entry["signature"] == str(inspect.signature(getattr(module, name)))
+
+
+def test_network_explicit_scope_labels_identify_metadata_without_significance():
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    inputs = synthetic_inputs()
+    inputs["eqtl"] = inputs["eqtl"].assign(release="invented_release", context="invented_context")
+    graph = scrfu.tl.prepare_regulatory_network(
+        scrfu.tl.regulatory_triangulation(**inputs), max_variants=1
+    )
+    before = graph.display_nodes.copy(deep=True)
+    fig, axes = plt.subplots(1, 2)
+    scrfu.pl.regulatory_network(graph, ax=axes[0])
+    assert not any("reference ID:" in text.get_text() for text in axes[0].texts)
+    assert scrfu.pl.regulatory_network(graph, ax=axes[1], scope_labels=True) is axes[1]
+    labels = "\n".join(text.get_text() for text in axes[1].texts)
+    for expected in (
+        "GRCh38",
+        "reference ID: invented_reference",
+        "source: invented",
+        "release: invented_release",
+        "context: invented_context",
+    ):
+        assert expected in labels
+    pd.testing.assert_frame_equal(graph.display_nodes, before)
+    assert len(axes[0].lines) == len(axes[1].lines) == 2
+    with pytest.raises(ValueError, match="scope_labels"):
+        scrfu.pl.regulatory_network(graph, scope_labels="significant")
+    inputs["rfu_qtl"] = inputs["rfu_qtl"].drop(columns="reference_identity")
+    graph = scrfu.tl.prepare_regulatory_network(
+        scrfu.tl.regulatory_triangulation(**inputs), max_variants=1
+    )
+    ax = scrfu.pl.regulatory_network(graph, scope_labels=True)
+    assert any("unverified (not supplied)" in text.get_text() for text in ax.texts)
+    plt.close("all")

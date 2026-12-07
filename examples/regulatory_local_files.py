@@ -70,7 +70,7 @@ def export_table(frame, path):
     # Nested provenance cells use JSON, never delimiter-concatenated identities.
     result = frame.copy(deep=True)
     for column in result:
-        if result[column].map(lambda value: isinstance(value, (dict, list, tuple))).any():
+        if any(isinstance(value, (dict, list, tuple)) for value in result[column]):
             result[column] = result[column].map(
                 lambda value: (
                     json.dumps(value, sort_keys=True, allow_nan=False)

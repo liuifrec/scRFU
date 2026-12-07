@@ -151,6 +151,16 @@ def main():
                 env=env,
                 check=True,
             )
+            shutil.copy2(
+                root / "examples/regulatory_counting_units.py",
+                outside / "regulatory_counting_units.py",
+            )
+            subprocess.run(
+                [str(python), "regulatory_counting_units.py", "--outdir", "regulatory-unit-review"],
+                cwd=outside,
+                env=env,
+                check=True,
+            )
             subprocess.run(
                 [
                     str(python),
@@ -179,7 +189,7 @@ def main():
             )
             subprocess.run([str(python), "-m", "pip", "check"], check=True, env=env)
             print(
-                f"PASS: {artifact.name}: core-only then plotting-extra gallery, saved-assignment, UMAP synthetic publication-panel and local-regulatory examples outside checkout; optional Parquet lookup",
+                f"PASS: {artifact.name}: core-only then plotting-extra gallery, saved-assignment, UMAP synthetic publication-panel and local-regulatory/counting-unit examples outside checkout; optional Parquet lookup",
                 flush=True,
             )
 
