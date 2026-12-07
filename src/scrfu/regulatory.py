@@ -302,6 +302,46 @@ def _compatible(tables: Mapping[str, pd.DataFrame]) -> None:
         )
 
 
+def _rfu_reference_audit(frame: pd.DataFrame, *, context: str) -> dict[str, Any]:
+    """Validate one declared RFU namespace, independently of genomic identity."""
+    references = {}
+    missing = 0
+    values = frame["reference_identity"] if "reference_identity" in frame else [None] * len(frame)
+    for value in values:
+        if not pd.api.types.is_scalar(value):
+            raise ValueError(f"{context}: reference_identity must contain scalar identifiers")
+        if pd.isna(value) or (isinstance(value, str) and not value.strip()):
+            missing += 1
+            continue
+        # No stringification, trimming, label offsets or inferred correspondence.
+        # JSON scalar identifiers make the audit portable without lossy repr().
+        value = value.item() if isinstance(value, np.generic) else value
+        if not isinstance(value, (str, int, float, bool)) or (
+            isinstance(value, float) and not np.isfinite(value)
+        ):
+            raise ValueError(
+                f"{context}: reference_identity must be a finite JSON scalar identifier"
+            )
+        references[(type(value).__name__, value)] = value
+    if references and missing:
+        raise ValueError(
+            f"{context}: partially missing RFU reference_identity; supply complete identifiers, not inferred labels"
+        )
+    if len(references) > 1:
+        raise ValueError(
+            f"{context}: incompatible RFU reference identities; run separate per-reference analyses"
+        )
+    return {
+        "status": "verified" if references else "unverified",
+        "reference_column": "reference_identity",
+        "observed_reference_identities": list(references.values()),
+        "observed_reference_types": [key[0] for key in references],
+        "checked_rows": len(frame),
+        "missing_reference_rows": missing,
+        "verification_scope": "declared identifier consistency only; no asset or biological equivalence validation",
+    }
+
+
 def _threshold(value: float) -> None:
     if not np.isfinite(value) or not 0 <= value <= 1:
         raise ValueError("pip_threshold must lie in [0, 1]")
@@ -500,6 +540,9 @@ def regulatory_triangulation(
     Reversed allele pairs are flagged separately from exact keys. Summary tiers
     are descriptive; GWAS alone leaves an association at tier 1. All inputs must
     declare the same genome build. Metadata can supply source/release/build defaults.
+    RFU reference_identity metadata must be wholly absent or complete with one
+    namespace; mixed or partially missing references raise before pooling RFUs.
+    Legacy unannotated inputs are retained as unverified in provenance.
     """
     _threshold(pip_threshold)
     inputs = {"rfu_qtl": rfu_qtl, "eqtl": eqtl, "caqtl": caqtl, "gwas": gwas}
@@ -514,6 +557,8 @@ def regulatory_triangulation(
             layer=layer,
             **{k: meta[k] for k in ("genome_build", "source", "release") if k in meta},
         )
+        if layer == "rfu_qtl":
+            reference_audit = _rfu_reference_audit(frame, context="rfu_qtl")
         frame, duplicates = _deduplicate(frame, layer)
         tables[layer] = frame
         qc.extend(duplicates)
@@ -668,6 +713,7 @@ def regulatory_triangulation(
         "schema_version": 1,
         "scrfu_version": __version__,
         "method": "descriptive_regulatory_triangulation",
+        "rfu_reference": reference_audit,
         "parameters": {
             "pip_threshold": pip_threshold,
             "allow_allele_reversal": allow_allele_reversal,
@@ -691,13 +737,47 @@ def regulatory_triangulation(
 
 
 def join_regulatory_summary(
-    summary: pd.DataFrame, result: RegulatoryTriangulationResult
+    summary: pd.DataFrame,
+    result: RegulatoryTriangulationResult,
+    *,
+    require_verified_reference: bool = False,
 ) -> pd.DataFrame:
     """Left join RFU-level evidence on rfu_label, preserving input order and index.
 
     Repeated RFU labels (e.g. one per donor) are allowed on the left. Unobserved
     RFUs retain missing evidence, not false evidence. Column collisions raise.
+    Known reference_identity values must be complete and equal on both sides.
+    Wholly unannotated inputs remain supported as unverified unless
+    require_verified_reference=True. attrs['scrfu_regulatory_join'] contains a
+    JSON-serializable audit; export it explicitly because DataFrame attrs need
+    not survive file formats or downstream operations.
     """
+    if not summary.columns.is_unique:
+        raise ValueError("summary requires unique column names")
+    left_reference = _rfu_reference_audit(summary, context="summary")
+    right_reference = _rfu_reference_audit(result.harmonized_rfu_qtl, context="regulatory result")
+    left_ids = list(
+        zip(
+            left_reference["observed_reference_types"],
+            left_reference["observed_reference_identities"],
+            strict=True,
+        )
+    )
+    right_ids = list(
+        zip(
+            right_reference["observed_reference_types"],
+            right_reference["observed_reference_identities"],
+            strict=True,
+        )
+    )
+    if left_ids != right_ids:
+        raise ValueError(
+            "RFU reference identities conflict or are known on only one side; matching RFU labels cannot establish reference compatibility"
+        )
+    if require_verified_reference and not left_ids:
+        raise ValueError(
+            "Verified RFU reference identity is required; legacy unannotated inputs are unverified"
+        )
     if "rfu_label" not in summary or summary["rfu_label"].isna().any():
         raise ValueError("summary requires nonmissing rfu_label")
     collision = (set(summary) & set(result.rfu_summary)) - {"rfu_label"}
@@ -712,4 +792,15 @@ def join_regulatory_summary(
     )
     joined.index = summary.index.copy()
     joined["rfu_label"] = summary["rfu_label"].to_numpy()
+    joined.attrs["scrfu_regulatory_join"] = {
+        "schema_version": 1,
+        "status": left_reference["status"],
+        "require_verified_reference": require_verified_reference,
+        "summary_reference": left_reference,
+        "regulatory_reference": right_reference,
+        "left_rows": len(summary),
+        "annotated_rows": int(joined["has_rfu_qtl"].notna().sum()),
+        "unannotated_rows": int(joined["has_rfu_qtl"].isna().sum()),
+        "join": "left many-to-one on normalized rfu_label after reference validation",
+    }
     return joined

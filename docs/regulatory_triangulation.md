@@ -397,3 +397,47 @@ alleles, conflicting coordinates and invalid numeric values still raise.
 Publication-specific RFU model identity and label numbering must be established
 before linking genetic RFUs to single-cell assignments. Matching label numbers
 alone is insufficient; this package does not validate such a correspondence.
+
+## RFU reference identity and safe annotation
+
+Genomic build compatibility and RFU reference identity are separate checks.
+`reference_identity` on the **RFU-QTL rows** declares the RFU namespace. The
+core accepts one complete namespace per run. Mixed known identifiers and
+partially missing identifiers raise before RFU-label summaries are pooled;
+run each reference separately. Identifiers retain their values and types:
+`1`, `"1"`, and `" 1 "` do not establish the same namespace. Use finite JSON
+scalar identifiers (prefer the canonical reference fingerprint string).
+
+`result.provenance["rfu_reference"]` records status, observed identifiers and
+types, checked rows and missing rows. `verified` means consistent declared
+identifiers; it does not verify reference assets or prove biological equivalence.
+Wholly absent, null or blank metadata remains supported with `unverified` status.
+No reference is inferred from an RFU label, source name or genomic build.
+
+`join_regulatory_summary(summary, result, require_verified_reference=False)`
+requires equal complete identifiers on both sides whenever either side has
+known metadata. Conflicting, partial and one-sided known references raise.
+Both wholly unannotated sides retain the legacy join with `unverified` status.
+Set `require_verified_reference=True` to reject that legacy case. This is an
+intentional correctness change: known incompatible namespaces no longer join
+merely because their RFU labels match. Numeric RFU-label normalization, left
+row order/index and missing evidence for unannotated RFUs remain unchanged.
+
+```python
+import json
+joined = scrfu.tl.join_regulatory_summary(
+    repertoire_summary, result, require_verified_reference=True
+)
+with open("regulatory_join_audit.json", "w") as handle:
+    json.dump(joined.attrs["scrfu_regulatory_join"], handle, indent=2, allow_nan=False)
+```
+
+The DataFrame return contract is unchanged. Its `scrfu_regulatory_join` attrs
+entry records both reference audits, strictness, matched/unmatched left-row
+counts and join definition. **Export this JSON explicitly**: DataFrame attrs
+are not guaranteed to survive CSV/TSV, other file formats or downstream
+operations. Validation covers all supplied RFU-QTL/summary rows, including
+unresolved variants and RFU labels that will not join; it does not drop rows to
+manufacture compatibility. External genomic evidence need not declare an RFU
+reference. The publication-specific RfuWAS reference correspondence remains
+unresolved; these checks do not establish equivalence to a local RFU reference.

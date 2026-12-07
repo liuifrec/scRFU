@@ -879,7 +879,7 @@
       "name": "join_regulatory_summary",
       "namespace": "scrfu.tl",
       "result_type": "pd.DataFrame",
-      "signature": "(summary: 'pd.DataFrame', result: 'RegulatoryTriangulationResult') -> 'pd.DataFrame'",
+      "signature": "(summary: 'pd.DataFrame', result: 'RegulatoryTriangulationResult', *, require_verified_reference: 'bool' = False) -> 'pd.DataFrame'",
       "stability": "experimental"
     },
     {
