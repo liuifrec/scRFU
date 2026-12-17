@@ -16,6 +16,10 @@ from ._vdj_plots import (
 )
 from .downstream import RFUOverlapResult, RFUPseudobulkResult
 from .regulatory import RegulatoryTriangulationResult
+from .regulatory_locus import RegulatoryLocusResult
+from .regulatory_network import RegulatoryNetworkResult
+from .regulatory_overlap_plot import RegulatoryOverlapPlot, prepare_regulatory_overlap_plot
+from .regulatory_summary import RegulatoryOverlapSummary
 from .summary import aggregate_rfu
 from .vdjdb import AntigenPermutationResult
 
@@ -664,6 +668,9 @@ def rfu_antigen_bubble(
 
 
 __all__ = [
+    "regulatory_locus",
+    "regulatory_overlap",
+    "regulatory_network",
     "rfu_umap",
     "rfu_vj_usage",
     "rfu_cdr3_spectratype",
@@ -751,4 +758,393 @@ def regulatory_evidence_bar(
     ax.set_ylabel("RFUs with observed evidence")
     ax.set_title("Regulatory evidence coverage")
     ax.tick_params(axis="x", rotation=45)
+    return ax
+
+
+def regulatory_locus(
+    result: RegulatoryLocusResult,
+    *,
+    track: str | None = None,
+    ax: Axes | None = None,
+    highlight_shared: bool = True,
+    color: Any = "#0072B2",
+    shared_color: Any = "#D55E00",
+    size: float = 24,
+    legend: bool = True,
+    rasterized: bool = False,
+    title: str | None = None,
+    ylabel: str | None = None,
+    ylim: tuple[float, float] | None = None,
+    variant_guides: Sequence[str] | None = None,
+) -> Axes:
+    """Draw one prepared genomic track and return its Matplotlib Axes.
+
+    Choose track from result.tracks.track_id; automatic selection requires
+    exactly one track with selected records. Compose aligned panels by passing
+    separate Axes for each track. Coordinates share the prepared interval;
+    heterogeneous effects retain separate original scales. No effect alignment,
+    significance threshold, LD, recombination map or credible set is computed.
+
+    Orange points mark exact ordered variants shared between selected RFU and
+    external records, not colocalization. An upward triangle marks a raw zero
+    p-value plotted at the caller's explicit floor. Missing/excluded measures
+    remain in the preparation result. Sharing means an ordered key occurs in
+    selected RFU records and at least one selected external layer; it does not
+    require both eQTL and caQTL or imply statistical significance.
+
+    ylim explicitly sets a finite increasing display range. Reuse it only for
+    comparable measures; heterogeneous effects are never aligned automatically.
+    variant_guides lists unique exact keys present anywhere in the prepared
+    locus. Neutral vertical lines mark their positions on every requested track,
+    even if that track lacks the key. Guides do not assert sharing or LD; distinct
+    alleles at the same position share one line. Defaults leave both disabled.
+    No automatic save/show, source mutation or global settings.
+    """
+    if not isinstance(result, RegulatoryLocusResult):
+        raise TypeError("regulatory_locus requires a prepared RegulatoryLocusResult")
+    if track is None:
+        populated = result.tracks.loc[result.tracks.selected_records.gt(0)]
+        if len(populated) != 1:
+            raise ValueError(
+                "Select one explicit track_id; compose different outcomes on separate Axes"
+            )
+        track = populated.track_id.iloc[0]
+    selected = result.tracks.loc[result.tracks.track_id.eq(track)]
+    if len(selected) != 1:
+        raise ValueError("track must identify exactly one prepared track_id")
+    if not np.isfinite(size) or size <= 0:
+        raise ValueError("size must be positive and finite")
+    limits = None
+    if ylim is not None:
+        try:
+            limits = np.asarray(ylim, dtype=float)
+        except (ValueError, TypeError) as exc:
+            raise ValueError("ylim requires two finite increasing numeric limits") from exc
+        if limits.shape != (2,) or not np.isfinite(limits).all() or limits[0] >= limits[1]:
+            raise ValueError("ylim requires two finite increasing numeric limits")
+    guide_positions = []
+    if variant_guides is not None:
+        if isinstance(variant_guides, (str, bytes)):
+            raise ValueError("variant_guides requires a sequence of unique prepared variant keys")
+        guides = list(variant_guides)
+        if any(not isinstance(key, str) for key in guides) or len(set(guides)) != len(guides):
+            raise ValueError("variant_guides requires a sequence of unique prepared variant keys")
+        unknown = set(guides) - set(result.points.variant_key.dropna())
+        if unknown:
+            raise ValueError(
+                f"variant_guides keys are absent from the prepared locus: {sorted(unknown)}"
+            )
+        guide_positions = sorted(
+            set(result.points.loc[result.points.variant_key.isin(guides), "position"])
+        )
+    ax = _get_ax(ax)
+    from matplotlib.ticker import FuncFormatter
+
+    for position in guide_positions:
+        ax.axvline(
+            position, color="#999999", linestyle=":", linewidth=0.8, zorder=0, label="_nolegend_"
+        )
+
+    info = selected.iloc[0]
+    points = result.points.loc[
+        result.points.track_id.eq(track) & result.points.plot_status.eq("plotted")
+    ]
+    labels = {"rfu_qtl": "RFU-QTL", "eqtl": "eQTL", "caqtl": "caQTL", "gwas": "GWAS"}
+    for shared in (False, True) if highlight_shared else (False,):
+        group = points.loc[points.shared_exact.eq(shared)] if highlight_shared else points
+        for censored in (False, True):
+            subset = group.loc[group.zero_p_censored.eq(censored)]
+            if subset.empty:
+                continue
+            label = "Exact shared variant" if shared else "Supplied record"
+            if censored:
+                label += " (zero p; display floor)"
+            ax.scatter(
+                subset.position.to_numpy(dtype=float),
+                subset.plot_value.to_numpy(dtype=float),
+                s=size,
+                color=shared_color if shared else color,
+                marker="^" if censored else "o",
+                label=label,
+                rasterized=rasterized,
+            )
+    if points.empty:
+        message = (
+            "Layer unsupplied or unavailable"
+            if info.status == "unsupplied_or_unavailable"
+            else "No plotted records in selected input"
+        )
+        ax.text(0.5, 0.5, message, transform=ax.transAxes, ha="center", va="center")
+        ax.set_yticks([])
+    if legend and len(points):
+        ax.legend(frameon=False, fontsize="small")
+    default_label = {
+        "neg_log10_pvalue": "−log₁₀(supplied p)",
+        "supplied_neg_log10_pvalue": "Supplied −log₁₀(p)",
+        "beta": "Effect estimate (source outcome scale)",
+        "pip": "Supplied PIP",
+        "odds_ratio": "Supplied odds ratio",
+    }[info.measure]
+    ax.set_ylabel(default_label if ylabel is None else ylabel)
+    default_title = " | ".join(
+        str(value)
+        for value in (labels[info.layer], info.target, info.source, info.context)
+        if pd.notna(value)
+    )
+    ax.set_title(default_title if title is None else title)
+    p = result.provenance
+    left, right = p["start"], p["end"]
+    ax.set_xlim((left - 0.5, right + 0.5) if left == right else (left, right))
+    ax.set_xlabel(f"{p['genome_build']} chromosome {p['chromosome']} position (bp)")
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:,.0f}"))
+    if limits is not None:
+        ax.set_ylim(*limits)
+    elif info.measure == "pip":
+        ax.set_ylim(0, 1)
+    return ax
+
+
+def regulatory_overlap(
+    summary: RegulatoryOverlapSummary | RegulatoryOverlapPlot,
+    *,
+    level: str | None = None,
+    view: str | None = None,
+    normalize: bool = False,
+    ax: Axes | None = None,
+    palette: Mapping[str, Any] | None = None,
+) -> Axes:
+    """Plot exclusive intersections or explicitly overlapping evidence marginals.
+
+    Accept a Phase I RegulatoryOverlapSummary or prepared RegulatoryOverlapPlot.
+    For a summary, omitted level/view mean variant/exclusive; for a prepared
+    object they retain its declared choices. Supported units are variant,
+    variant_rfu and rfu. Views are exclusive, marginal, high_pip or conditional.
+    RFU exclusive categories split same-variant from different-variant unions.
+    Normalization uses the complete unit denominator; unknown/zero-denominator
+    fractions are never replaced with zero. No counts are recomputed from cells.
+    Return the supplied/new Axes; no automatic save/show or source mutation.
+    """
+    if isinstance(summary, RegulatoryOverlapPlot):
+        prepared = summary
+        if (level is not None and level != prepared.provenance["level"]) or (
+            view is not None and view != prepared.provenance["view"]
+        ):
+            raise ValueError("level/view conflict with the prepared overlap display")
+    else:
+        prepared = prepare_regulatory_overlap_plot(
+            summary,
+            level="variant" if level is None else level,
+            view="exclusive" if view is None else view,
+        )
+    if not isinstance(normalize, bool):
+        raise ValueError("normalize must be Boolean")
+    colors = {
+        "eqtl_only": "#0072B2",
+        "caqtl_only": "#E69F00",
+        "same_variant_eqtl_caqtl": "#009E73",
+        "different_variants_only": "#CC79A7",
+        "neither_eqtl_caqtl": "#999999",
+    }
+    if palette is not None:
+        if set(palette) - set(prepared.counts.metric):
+            raise ValueError("Palette keys must be metrics in this prepared view")
+        colors.update(palette)
+    ax = _get_ax(ax)
+    values = prepared.counts.fraction if normalize else prepared.counts.n
+    maximum = 1.0 if normalize else max(1.0, float(values.max()) if values.notna().any() else 1.0)
+    for y, (_, row) in enumerate(prepared.counts.iterrows()):
+        value = row.fraction if normalize else row.n
+        if pd.isna(row.n):
+            label = (
+                "Unknown: layer not supplied"
+                if row.status == "unsupplied_layer"
+                else "Unknown: conditional metadata"
+            )
+            x = 0
+        elif pd.isna(value):
+            label, x = f"Undefined ({int(row.n)} / {row.denominator})", 0
+        else:
+            ax.barh(y, float(value), color=colors.get(row.metric, "#0072B2"), height=0.65)
+            label, x = f"{int(row.n)} / {row.denominator}", float(value)
+        ax.text(x + maximum * 0.02, y, label, va="center", fontsize="small")
+    ax.set_yticks(range(len(prepared.counts)), prepared.counts.label)
+    ax.invert_yaxis()
+    ax.set_xlim(0, maximum * 1.4)
+    p, original = prepared.provenance, prepared.provenance["summary"]
+    unit = {
+        "variant": "Genomic variants",
+        "variant_rfu": "Variant–RFU associations",
+        "rfu": "Distinct RFUs",
+    }[p["level"]]
+    kind = {
+        "exclusive": "Exclusive eQTL/caQTL intersections",
+        "marginal": "Observed marginals (overlap)",
+        "high_pip": f"Supplied PIP ≥ {original['pip_threshold']:g} (overlap)",
+        "conditional": f"Conditional: {original['conditional_col']} (overlap)",
+    }[p["view"]]
+    ax.set_title(f"{unit}\n{kind}")
+    policy = "Exact + reversed matches" if original["include_reversed"] else "Exact ordered matches"
+    unsupplied = (
+        ", ".join(layer for layer, supplied in original["layer_supplied"].items() if not supplied)
+        or "none"
+    )
+    qualifier = (
+        "RFU denominator retains unresolved records"
+        if p["level"] == "rfu"
+        else "Unresolved variants excluded from this denominator"
+    )
+    ax.set_xlabel(
+        f"{'Fraction' if normalize else 'Count'}; full denominator = {p['denominator']}\n"
+        f"{policy}: {original['included_exact_pairs']} exact / {original['included_reversed_pairs']} reversed pairs\n"
+        f"Unresolved RFU-QTL records: {original['unresolved_rfu_records']}; unsupplied: {unsupplied}\n{qualifier}",
+        fontsize="small",
+    )
+    return ax
+
+
+def regulatory_network(
+    result: RegulatoryNetworkResult,
+    *,
+    ax: Axes | None = None,
+    palette: Mapping[str, Any] | None = None,
+    node_size: float = 55,
+    labels: bool = True,
+    legend: bool = True,
+    fontsize: float = 8,
+    rasterized: bool = False,
+    scope_labels: bool = False,
+) -> Axes:
+    """Draw the prepared, bounded variant-to-target association graph.
+
+    Full nodes/edges remain in result.nodes/result.edges; only display tables
+    are drawn. Constant node_size is area in points squared, not significance
+    or abundance. Colors identify variant/RFU/gene/peak/trait namespaces.
+    All edges are actual supplied associations; no gene-to-peak or mediation
+    edges, sequence distances or causal arrows are created. Exact matches only.
+    scope_labels=True explicitly labels genome build, RFU reference ID and
+    source/release/context when labels are drawn. These describe identifier
+    namespaces, not significance, validated function or qualification thresholds.
+    False preserves the compact labels. No metadata is used to infer edges.
+    Return the supplied/new Axes. No automatic save/show or layout dependency.
+    """
+    if not isinstance(result, RegulatoryNetworkResult):
+        raise TypeError("Expected prepared RegulatoryNetworkResult")
+    if not isinstance(scope_labels, bool):
+        raise ValueError("scope_labels must be Boolean")
+    if not np.isfinite(node_size) or node_size <= 0 or not np.isfinite(fontsize) or fontsize <= 0:
+        raise ValueError("node_size and fontsize must be positive and finite")
+    colors = {
+        "rfu": "#0072B2",
+        "variant": "#666666",
+        "gene": "#D55E00",
+        "peak": "#009E73",
+        "trait": "#CC79A7",
+    }
+    if palette is not None:
+        if set(palette) - set(colors):
+            raise ValueError("Palette keys must be rfu, variant, gene, peak or trait")
+        colors.update(palette)
+    ax = _get_ax(ax)
+    nodes = result.display_nodes.set_index("node_id")
+    for edge in result.display_edges.itertuples(index=False):
+        left, right = nodes.loc[edge.source], nodes.loc[edge.target]
+        ax.plot(
+            [left.x, right.x],
+            [left.y, right.y],
+            color=colors[right.kind],
+            linewidth=0.8,
+            alpha=0.65,
+            zorder=1,
+        )
+    for kind, color in colors.items():
+        group = nodes.loc[nodes.kind.eq(kind)]
+        if len(group):
+            ax.scatter(
+                group.x,
+                group.y,
+                s=node_size,
+                color=color,
+                label={
+                    "rfu": "RFU",
+                    "variant": "Variant",
+                    "gene": "Gene",
+                    "peak": "Peak",
+                    "trait": "Trait",
+                }[kind],
+                zorder=2,
+                rasterized=rasterized,
+            )
+    if labels:
+        for node in nodes.itertuples():
+            if node.kind == "variant":
+                x, y, align, label = node.x, node.y + 0.035, "center", node.label
+            elif node.kind == "rfu":
+                x, y, align, label = node.x - 0.05, node.y, "right", node.label
+            else:
+                x, y, align = node.x + 0.05, node.y, "left"
+                label = (
+                    node.label
+                    + "\n"
+                    + " / ".join(
+                        str(value) for value in (node.source, node.context) if pd.notna(value)
+                    )
+                )
+            if scope_labels:
+                if node.kind == "variant":
+                    label = f"{node.genome_build}\n{node.label}"
+                elif node.kind == "rfu":
+                    audit = result.provenance["reference_compatibility"]
+                    reference = (
+                        str(audit["observed_reference_identities"][0])
+                        if audit["status"] == "verified"
+                        else "unverified (not supplied)"
+                    )
+                    label = f"{node.label}\nreference ID: {reference}"
+                else:
+                    label = (
+                        str(node.label)
+                        + "\n"
+                        + "\n".join(
+                            f"{name}: {value}"
+                            for name, value in (
+                                ("source", node.source),
+                                ("release", node.release),
+                                ("context", node.context),
+                            )
+                            if pd.notna(value)
+                        )
+                    )
+            ax.text(
+                x,
+                y,
+                label,
+                ha=align,
+                va="center",
+                fontsize=fontsize,
+                bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.8, "pad": 0.4},
+            )
+    if nodes.empty:
+        ax.text(
+            0.5,
+            0.5,
+            "No resolved associations in selected display",
+            ha="center",
+            va="center",
+            transform=ax.transAxes,
+        )
+    if legend and len(nodes):
+        ax.legend(
+            frameon=False,
+            fontsize=fontsize,
+            loc="upper center",
+            bbox_to_anchor=(0.5, -0.01),
+            ncols=5,
+        )
+    ax.set_xlim(
+        (-1.2 if scope_labels else -0.6) if labels else -0.1,
+        3.3 if labels and scope_labels else 3.1 if labels else 2.1,
+    )
+    ax.set_ylim(0, 1.04)
+    ax.set_axis_off()
+    ax.set_title("Supplied variant-to-target associations (exact ordered matches)")
     return ax

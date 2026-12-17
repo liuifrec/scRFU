@@ -32,6 +32,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+parquet = [
+  "pyarrow>=12",
+]
 plotting = [
   "matplotlib>=3.7",
 ]

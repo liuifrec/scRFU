@@ -83,6 +83,44 @@ def main():
             assert "plotting" in str(exc)
         else:
             raise AssertionError("Plotting must require the optional extra")
+        rfu_qtl = pd.DataFrame(
+            {
+                "variant_id": ["1:10:A:G"],
+                "rfu_label": ["invented_R"],
+                "source": ["synthetic"],
+                "genome_build": ["GRCh38"],
+                "pvalue": [0.1],
+            }
+        )
+        evidence = rfu_qtl.drop(columns="rfu_label").assign(gene="invented_gene")
+        evidence.to_csv("regulatory-evidence.tsv", sep="\t", index=False)
+        lookup = scrfu.tl.lookup_regulatory_evidence(
+            [
+                scrfu.tl.RegulatoryEvidenceSource(
+                    "regulatory-evidence.tsv", "eqtl", "tsv", "GRCh38", "synthetic", "ref-alt"
+                )
+            ],
+            rfu_qtl,
+        )
+        assert len(lookup.tables["eqtl"]) == 1
+        integrated = scrfu.tl.regulatory_triangulation(rfu_qtl, **lookup.as_triangulation_inputs())
+        locus = scrfu.tl.prepare_regulatory_locus(
+            rfu_qtl, genome_build="GRCh38", chromosome="1", start=1, end=20
+        )
+        network = scrfu.tl.prepare_regulatory_network(integrated)
+        assert len(network.edges) == 2 and len(locus.points) == 1
+        for drawing, data in [
+            (scrfu.pl.regulatory_locus, locus),
+            (scrfu.pl.regulatory_network, network),
+            (scrfu.pl.regulatory_overlap, scrfu.tl.regulatory_overlap_summary(integrated)),
+        ]:
+            try:
+                drawing(data)
+            except ImportError as exc:
+                assert "plotting" in str(exc)
+            else:
+                raise AssertionError("Regulatory drawing requires the optional plotting extra")
+        assert "matplotlib" not in sys.modules and "pyarrow" not in sys.modules
     cli = str(Path(sys.prefix) / ("Scripts/scrfu.exe" if os.name == "nt" else "bin/scrfu"))
     commands = [[cli, "--version"], [cli, "--help"]]
     commands += [

@@ -489,3 +489,29 @@ Results expose complete source aggregations, explicit denominators and audits.
 These dataclasses are frozen containers with caller-inspectable DataFrames;
 callers should treat their tables as read-only. No private datasets are bundled.
 See [visualization.md](visualization.md) for the full policies and examples.
+
+### Experimental regulatory local evidence and visualization
+
+The 0.5 development snapshot adds `tl.RegulatoryEvidenceSource`,
+`tl.RegulatoryLookupResult`, `tl.lookup_regulatory_evidence`,
+`tl.RegulatoryLocusResult`, `tl.prepare_regulatory_locus`,
+`tl.RegulatoryNetworkResult`, `tl.prepare_regulatory_network`,
+`tl.RegulatoryOverlapPlot`, `tl.prepare_regulatory_overlap_plot`,
+`pl.regulatory_locus`, `pl.regulatory_overlap` and `pl.regulatory_network`. Existing public
+signatures and historical 0.4 declarations are unchanged. No mandatory reader,
+plotting or graph dependency is added; Parquet uses an explicit optional extra.
+
+Selective-source integration retains the existing triangulation result schema
+and adds source audit/credible-set restrictions only when a lookup is supplied.
+Its helper propagates the explicit reversal policy. Ordinary full-table inputs
+retain prior behavior. The standalone set-overlap function intentionally rejects
+attached selective tables because their membership denominators are incomplete.
+Locus reference checks use declared filters without remapping reference IDs.
+Network edges are supplied variant-to-RFU/gene/peak/trait association records,
+never inferred interactions. Complete graph tables are separate from bounded
+display tables. Overlap views select Phase I summary counts with their original
+denominators and distinguish exclusive intersections from overlapping marginals.
+
+See [reference, coverage and plotting contracts](regulatory_local_evidence.md).
+The five previously disclosed unrelated snapshot discrepancies remain visible;
+these declarations do not regenerate historical expectations.
