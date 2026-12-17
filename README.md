@@ -1,17 +1,30 @@
 # scRFU
 
-scRFU connects frozen-reference TCR repertoire functional units (RFUs) to
-single-cell annotation, longitudinal repertoire comparison, and cellular and
-regulatory interpretation. It retains receptor rows, threshold status and
-provenance when linking assignments to AnnData, Scirpy or MuData. Sample-level
-summaries support repeated-measures comparisons without imputing missing visits.
-User-supplied RFU-QTL, eQTL, caQTL and GWAS tables provide descriptive evidence
-integration; shared variants do not establish colocalization or causality.
+**T-cell repertoire analysis and regulatory evidence in Python.** A repertoire
+functional unit (RFU) groups T-cell receptor β chains using a fixed reference.
+With scRFU you can compare receptors and RFUs across visits, annotate cells
+in AnnData or MuData, or trace supplied RFU-QTL associations to molecular targets.
 
-Start here: [Install](#installation) ·
-[First genuine tutorial](docs/public_scverse_notebook.md) ·
-[Five applications](docs/applications.md) ·
-[API reference](docs/api/index.rst) · [Citation](docs/versioning.md).
+[Install](#installation) · [Try synthetic data](docs/tutorial.md) ·
+[Public-cell notebook](docs/public_scverse_notebook.md) ·
+[Five examples](docs/applications.md) · [API](docs/api/index.rst) ·
+[Citation](docs/versioning.md)
+
+<p align="center">
+  <a href="docs/longitudinal.md"><img src="docs/images/overview/repertoires.svg" width="402" alt="Schematic of a fixed reference grouping TCR beta chains into RFUs tracked across visits."></a>
+  <a href="docs/regulatory_local_evidence.md"><img src="docs/images/overview/variants.svg" width="402" alt="Schematic of one exact variant linked to an RFU, a gene and an accessible peak by supplied QTL records."></a>
+</p>
+
+- **Can an RFU persist while its receptors change?** [Compare visits](docs/longitudinal.md)
+  within donors or [inspect cell annotations](docs/scverse_tutorial.md) with
+  chain records, threshold status and assignment provenance intact.
+- **Do expression and accessibility signals share a variant?**
+  [Check the genome build and ordered alleles](docs/regulatory_triangulation.md)
+  and [plot loci, overlaps and networks](docs/regulatory_local_evidence.md).
+  Shared variants alone cannot establish colocalization or causality.
+
+Check RFU reference compatibility before linking study results to cells.
+The same RFU number can mean different things in different references.
 
 ## Installation
 
