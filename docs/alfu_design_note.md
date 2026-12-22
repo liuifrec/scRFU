@@ -1,13 +1,6 @@
-# ALFU Design Note
+# ALFU design history
 
-## Purpose
-
-This note documents a possible future B-cell extension concept. It is design
-only and is not implemented in scRFU.
-
-ALFU means Antibody-Lineage Functional Unit.
-
-## Motivation
+This early proposal led to the experimental [paired B-cell module](alfu.md). It uses externally called lineages and descriptive paired-chain profiles. Functional validation and lineage-tree inference remain open.
 
 BCR repertoires contain lineage evolution information through somatic
 hypermutation, class switching, heavy/light pairing, and transcriptional
@@ -31,15 +24,3 @@ not be scientifically appropriate without a separate method and validation.
 - Clonotype or lineage tree.
 - B-cell transcriptional state.
 - Memory, plasma, or naive state.
-
-## Proposed Architecture
-
-A future implementation could live under `scrfu.bcr` or `scrfu.alfu` as an
-experimental module. It should be clearly separated from the current TCR RFU
-workflow and should expose explicit provenance for any external model, atlas, or
-lineage-calling backend.
-
-## Current Status
-
-ALFU is design only. It is not implemented and should not be claimed in the
-manuscript except as a clearly marked future direction.

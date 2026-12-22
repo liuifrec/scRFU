@@ -1511,6 +1511,186 @@
       "result_type": "pd.DataFrame",
       "signature": "(left: 'pd.DataFrame', right: 'pd.DataFrame', *, reference_id: 'str') -> 'pd.DataFrame'",
       "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.tissue",
+      "name": "tissue_counts",
+      "namespace": "scrfu.tissue",
+      "result_type": "pd.DataFrame",
+      "signature": "(cells: 'pd.DataFrame', *, reference_id: 'str', unit: \"Literal['identity', 'cell']\" = 'identity') -> 'pd.DataFrame'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.tissue",
+      "name": "tissue_associations_from_counts",
+      "namespace": "scrfu.tissue",
+      "result_type": "pd.DataFrame | tuple[pd.DataFrame, pd.DataFrame]",
+      "signature": "(counts: 'pd.DataFrame', targets: 'pd.DataFrame', *, reference_id: 'str', min_units: 'int' = 50, min_donors: 'int' = 6, return_donors: 'bool' = False) -> 'pd.DataFrame | tuple[pd.DataFrame, pd.DataFrame]'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.tissue",
+      "name": "tissue_associations",
+      "namespace": "scrfu.tissue",
+      "result_type": "pd.DataFrame | tuple[pd.DataFrame, pd.DataFrame]",
+      "signature": "(cells: 'pd.DataFrame', targets: 'pd.DataFrame', *, reference_id: 'str', unit: \"Literal['identity', 'cell']\" = 'identity', min_units: 'int' = 50, min_donors: 'int' = 6, return_donors: 'bool' = False) -> 'pd.DataFrame | tuple[pd.DataFrame, pd.DataFrame]'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.phenotype",
+      "name": "phenotype_associations",
+      "namespace": "scrfu.phenotype",
+      "result_type": "pd.DataFrame | tuple[pd.DataFrame, pd.DataFrame]",
+      "signature": "(cells: 'pd.DataFrame', targets: 'pd.DataFrame', *, reference_id: 'str', focal: 'str', comparator: 'str', min_units: 'int' = 1, min_donors: 'int' = 6, pools: 'dict[str, Sequence[str]] | None' = None, return_donors: 'bool' = False) -> 'pd.DataFrame | tuple[pd.DataFrame, pd.DataFrame]'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.trajectory",
+      "name": "PairedTrajectories",
+      "namespace": "scrfu.trajectory",
+      "result_type": "None",
+      "signature": "(visits: 'pd.DataFrame', donors: 'pd.DataFrame', summary: 'pd.DataFrame') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.trajectory",
+      "name": "paired_trajectories",
+      "namespace": "scrfu.trajectory",
+      "result_type": "PairedTrajectories",
+      "signature": "(counts: 'pd.DataFrame', *, visit_order: 'Sequence[int]', panels: 'Mapping[str, Sequence[str]] | None' = None) -> 'PairedTrajectories'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.trajectory",
+      "name": "link_reference",
+      "namespace": "scrfu.trajectory",
+      "result_type": "pd.DataFrame",
+      "signature": "(rows: 'pd.DataFrame', crosswalk: 'pd.DataFrame', *, target: 'str') -> 'pd.DataFrame'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.trajectory",
+      "name": "dosage_slope_contrasts",
+      "namespace": "scrfu.trajectory",
+      "result_type": "pd.DataFrame",
+      "signature": "(linked: 'pd.DataFrame', associations: 'pd.DataFrame', dosage: 'pd.DataFrame') -> 'pd.DataFrame'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.alfu",
+      "name": "prepare_alfu_cells",
+      "namespace": "scrfu.alfu",
+      "result_type": "pd.DataFrame",
+      "signature": "(chains: 'pd.DataFrame', cells: 'Any', *, namespace: 'str') -> 'pd.DataFrame'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.alfu",
+      "name": "ALFUReference",
+      "namespace": "scrfu.alfu",
+      "result_type": "None",
+      "signature": "(namespace: 'str', min_donors: 'int', fit_donors: 'int', rows: 'tuple[tuple[Any, ...], ...]') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.alfu",
+      "name": "fit_alfu_reference",
+      "namespace": "scrfu.alfu",
+      "result_type": "ALFUReference",
+      "signature": "(cells: 'pd.DataFrame', *, min_donors: 'int' = 2) -> 'ALFUReference'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.alfu",
+      "name": "apply_alfu_reference",
+      "namespace": "scrfu.alfu",
+      "result_type": "pd.DataFrame",
+      "signature": "(cells: 'pd.DataFrame', reference: 'ALFUReference') -> 'pd.DataFrame'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.alfu",
+      "name": "alfu_from_bcr",
+      "namespace": "scrfu.alfu",
+      "result_type": "pd.DataFrame",
+      "signature": "(bcr: 'Any', cells: 'Any', *, namespace: 'str', lineage_key: 'str' = 'clonal_family_id') -> 'pd.DataFrame'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.alfu",
+      "name": "evaluate_alfu_reference",
+      "namespace": "scrfu.alfu",
+      "result_type": "pd.DataFrame",
+      "signature": "(cells: 'pd.DataFrame', *, min_donors: 'int' = 2) -> 'pd.DataFrame'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.alfu",
+      "name": "ALFUSummary",
+      "namespace": "scrfu.alfu",
+      "result_type": "None",
+      "signature": "(reference_id: 'str', visits: 'pd.DataFrame', lineages: 'pd.DataFrame', families: 'pd.DataFrame', composition: 'pd.DataFrame', prevalence: 'pd.DataFrame', turnover: 'pd.DataFrame', lineage_changes: 'pd.DataFrame') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.alfu",
+      "name": "summarize_alfu",
+      "namespace": "scrfu.alfu",
+      "result_type": "ALFUSummary",
+      "signature": "(cells: 'pd.DataFrame', visits: 'pd.DataFrame', reference: 'ALFUReference') -> 'ALFUSummary'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.alfu",
+      "name": "annotate_alfu",
+      "namespace": "scrfu.alfu",
+      "result_type": "Any",
+      "signature": "(adata: 'Any', cells: 'pd.DataFrame', reference: 'ALFUReference') -> 'Any'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.alfu_transfer",
+      "name": "audit_alfu_transfer",
+      "namespace": "scrfu.alfu_transfer",
+      "result_type": "pd.DataFrame",
+      "signature": "(cells: 'pd.DataFrame', *, min_donors: 'int' = 2) -> 'pd.DataFrame'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.alfu_recurrence",
+      "name": "ALFURecurrence",
+      "namespace": "scrfu.alfu_recurrence",
+      "result_type": "None",
+      "signature": "(coverage: 'pd.DataFrame', intervals: 'pd.DataFrame', profiles: 'pd.DataFrame', paths: 'pd.DataFrame') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.alfu_recurrence",
+      "name": "audit_alfu_recurrence",
+      "namespace": "scrfu.alfu_recurrence",
+      "result_type": "ALFURecurrence",
+      "signature": "(cells: 'pd.DataFrame', visits: 'pd.DataFrame', reference: 'ALFUReference') -> 'ALFURecurrence'",
+      "stability": "experimental"
     }
   ],
   "release_line": "0.5",
