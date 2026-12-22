@@ -1502,6 +1502,15 @@
       "result_type": "RegulatoryOverlapPlot",
       "signature": "(summary: 'RegulatoryOverlapSummary', *, level: 'str' = 'variant', view: 'str' = 'exclusive') -> 'RegulatoryOverlapPlot'",
       "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.diagnostics",
+      "name": "compare_rfu_assignments",
+      "namespace": "scrfu.tl",
+      "result_type": "pd.DataFrame",
+      "signature": "(left: 'pd.DataFrame', right: 'pd.DataFrame', *, reference_id: 'str') -> 'pd.DataFrame'",
+      "stability": "experimental"
     }
   ],
   "release_line": "0.5",

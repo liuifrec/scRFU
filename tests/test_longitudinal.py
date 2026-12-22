@@ -170,3 +170,104 @@ def test_dynamics_compartment_and_cluster_resampling() -> None:
     )
     assert permuted.parameters["actual_permutations"] == 2
     assert 0 <= permuted.summary["empirical_upper_tail_probability"] <= 1
+
+
+def test_dynamics_rules_and_observed_visit_order() -> None:
+    from scrfu.downstream import RFUPseudobulkResult
+
+    visits = ["initial", "middle", "final"]
+    meta = pd.DataFrame(
+        {
+            "person": ["p1"] * 4,
+            "lineage": ["CD8", "CD4", "CD8", "CD8"],
+            "visit": pd.Categorical(
+                ["final", "middle", "initial", "middle"], categories=visits, ordered=True
+            ),
+        },
+        index=pd.Index(["end", "only", "start", "mid"], name="sample"),
+    )
+    # Each column is in input sample order. The first two labels must stay distinct.
+    matrix = pd.DataFrame(
+        {
+            "refB/RFU1": [6, 1, 0, 0],
+            "refA/RFU1": [0, 1, 6, 2],
+            "expansion": [3, 1, 1, 0],
+            "contraction": [1, 1, 3, 0],
+            "interrupted": [4, 1, 4, 0],
+            "stable": [4, 1, 4, 5],
+            "variable": [4, 1, 4, 9],
+            "zero": [0, 1, 0, 0],
+            "unmeasured": pd.array([1, 1, pd.NA, 0], dtype="Int64"),
+        },
+        index=meta.index,
+    )
+    data = scrfu.tl.rfu_longitudinal_matrix(
+        RFUPseudobulkResult(matrix, meta, pd.DataFrame(), pd.DataFrame(), {}),
+        sample_key="sample",
+        donor_key="person",
+        time_key="visit",
+        compartment_key="lineage",
+    )
+    original = data.sample_matrix.copy()
+    result = scrfu.tl.rfu_longitudinal_dynamics(data, pseudocount=1)
+    classifications = result.classifications
+    assert classifications["rfu_label"].tolist() == list(matrix) * 2
+    assert classifications["lineage"].tolist() == ["CD4"] * 9 + ["CD8"] * 9
+    assert classifications["observed_timepoint_count"].tolist() == [1] * 9 + [3] * 9
+    assert classifications["observed_timepoint_proportion"].tolist() == [1 / 3] * 9 + [1.0] * 9
+    assert classifications["classification"].tolist() == ["insufficient_coverage"] * 9 + [
+        "appearing",
+        "disappearing",
+        "expanding",
+        "contracting",
+        "intermittent",
+        "persistent_stable",
+        "persistent_variable",
+        "intermittent",
+        "intermittent",
+    ]
+    assert classifications["presence_transition_count"].tolist() == [0] * 9 + [
+        1,
+        1,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        1,
+    ]
+    np.testing.assert_equal(
+        classifications["fold_change"].to_numpy(),
+        np.array([1] * 9 + [7, 1 / 7, 2, 0.5, 1, 1, 1, 1, np.nan]),
+    )
+    trajectories = result.trajectories
+    assert trajectories["sample"].tolist() == ["only"] * 9 + ["start", "mid", "end"] * 9
+    assert trajectories["timepoint"].tolist() == ["middle"] * 9 + visits * 9
+    assert trajectories["rfu_label"].tolist() == list(matrix) + [r for r in matrix for _ in visits]
+    np.testing.assert_equal(
+        trajectories["abundance"].to_numpy(),
+        np.concatenate(
+            (np.ones(9), matrix.loc[["start", "mid", "end"]].astype(float).to_numpy().T.ravel())
+        ),
+    )
+    assert trajectories["observed"].all()
+    pd.testing.assert_frame_equal(data.sample_matrix, original)
+    pd.testing.assert_frame_equal(result.missingness_mask, data.missingness_mask)
+    assert result.missingness_mask is not data.missingness_mask
+
+
+def test_dynamics_empty_or_ambiguous_rfu_axis() -> None:
+    from dataclasses import replace
+
+    data = scrfu.tl.rfu_longitudinal_matrix(
+        _rows(), sample_key="sample", donor_key="donor", time_key="time"
+    )
+    empty = scrfu.tl.rfu_longitudinal_dynamics(
+        replace(data, sample_matrix=data.sample_matrix.iloc[:, :0])
+    )
+    pd.testing.assert_frame_equal(empty.trajectories, pd.DataFrame())
+    pd.testing.assert_frame_equal(empty.classifications, pd.DataFrame())
+    duplicate = data.sample_matrix.iloc[:, [0, 0]]
+    with pytest.raises(TypeError):
+        scrfu.tl.rfu_longitudinal_dynamics(replace(data, sample_matrix=duplicate))
