@@ -8,6 +8,7 @@ API reference
    results
    cli
    experimental_bcr
+   experimental_panels
 
 External container type
 -----------------------

@@ -86,13 +86,11 @@ must not be interpreted as a supplied true clonotype identifier.
 assignments. An explicit `chain` filters canonical result tables through their
 chain column. These controls are dataset-independent.
 
-## Why B-cell ALFU is separate future work
+## Why B-cell profiles are separate
 
 RFU is defined here for T-cell receptor sequence representations and the
 validated upstream RFU atlas. B-cell receptors undergo somatic hypermutation,
 class switching, lineage evolution, and heavy/light-chain pairing constraints
 that are not represented by these TCR assignments. A B-cell ALFU model therefore
 requires its own biological definition, training/reference data, validation,
-and weighting decisions. Relabeling TCR RFUs or reusing these descriptive
-metrics would not create a validated B-cell model, so ALFU remains separate
-future work.
+and weighting decisions. The [experimental ALFU routines](alfu.md) summarize supplied paired-chain profiles and external lineage calls. Biological validation of a B-cell functional reference remains open.

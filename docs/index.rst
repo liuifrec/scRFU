@@ -107,6 +107,9 @@ All guides
    publication_figures
    saved_assignment_plots
    longitudinal
+   trajectory
+   tissue
+   alfu
    regulatory_triangulation
    regulatory_local_evidence
 
