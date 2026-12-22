@@ -78,6 +78,7 @@ from .scverse import (
     validate_scrfu_schema,
 )
 from .sequence import rfu_sequence_matrix
+from .state_support import RFUStateSupportResult, rfu_state_support
 from .summary import aggregate_rfu, rfu_metrics, rfu_summary
 from .tl_rfu_repo import RFUTableResult, call_rfu_repo, call_rfu_table
 from .transfer import (
@@ -349,6 +350,7 @@ __all__ = [
     "RFULongitudinalResult",
     "RFUOverlapResult",
     "RFUPseudobulkResult",
+    "RFUStateSupportResult",
     "RFUTableResult",
     "ScverseRFUResult",
     "StabilityBenchmarkResult",
@@ -394,6 +396,7 @@ __all__ = [
     "rfu_phenotype_coupling",
     "rfu_pseudobulk",
     "rfu_sequence_matrix",
+    "rfu_state_support",
     "rfu_summary",
     "shuffle_input_order",
     "summarize_antigen_context",

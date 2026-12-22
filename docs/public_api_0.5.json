@@ -1691,6 +1691,24 @@
       "result_type": "ALFURecurrence",
       "signature": "(cells: 'pd.DataFrame', visits: 'pd.DataFrame', reference: 'ALFUReference') -> 'ALFURecurrence'",
       "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.state_support",
+      "name": "RFUStateSupportResult",
+      "namespace": "scrfu.tl",
+      "result_type": "None",
+      "signature": "(summary: 'pd.DataFrame', by_donor: 'pd.DataFrame') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.state_support",
+      "name": "rfu_state_support",
+      "namespace": "scrfu.tl",
+      "result_type": "RFUStateSupportResult",
+      "signature": "(data: 'Any', *, donor_col: 'str' = 'donor', cell_col: 'str | None' = 'cell_id', state_col: 'str' = 'state', rfu_col: 'str' = 'rfu', identity_cols: 'Sequence[str]' = ('cdr3_nt', 'TRBV', 'TRBJ'), reference_col: 'str' = 'reference_id', reference_id: 'str | None' = None, max_rows: 'int' = 5000000) -> 'RFUStateSupportResult'",
+      "stability": "experimental"
     }
   ],
   "release_line": "0.5",

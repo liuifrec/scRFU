@@ -28,6 +28,7 @@ The same RFU number can mean different things in different references.
 
 ### Experimental analyses in this development checkout
 
+- [Measure single-cell support for an RFU state](docs/state_support.md) by counting cells, distinct receptor identities and contributing donors. Check whether a single repeated receptor drives the state fraction.
 - [Compare two saved assignments](docs/reference_coverage.md) by nearest RFU and threshold decision.
 - [Estimate paired changes](docs/trajectory.md) at matched visits and [compare tissues and phenotypes](docs/tissue.md) within donors.
 - [Audit B-cell profiles](docs/alfu.md) for recurrence, lineage replacement and coverage in held-out donors. These routines require externally supplied lineages. Shared profiles do not establish shared function.

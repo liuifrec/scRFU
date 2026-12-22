@@ -10,6 +10,7 @@ fields are tracked in the public API snapshot.
    scrfu.tl.RFUTableResult
    scrfu.tl.ScverseRFUResult
    scrfu.tl.RFUPseudobulkResult
+   scrfu.tl.RFUStateSupportResult
    scrfu.tl.RFUOverlapResult
    scrfu.tl.VDJdbReference
    scrfu.tl.VDJdbEvidenceSummary
