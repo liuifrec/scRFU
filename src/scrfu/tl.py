@@ -22,7 +22,7 @@ from .comparators import (
     repertoire_representation,
 )
 from .completed_run import validate_completed_rfu_run
-from .diagnostics import reference_coverage
+from .diagnostics import compare_rfu_assignments, reference_coverage
 from .downstream import (
     RFUOverlapResult,
     RFUPseudobulkResult,
@@ -379,6 +379,7 @@ __all__ = [
     "normalize_vdjdb_cdr3",
     "normalize_vdjdb_v_gene",
     "permute_longitudinal_labels",
+    "compare_rfu_assignments",
     "reference_coverage",
     "register_comparator",
     "repertoire_metrics",

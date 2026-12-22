@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 EXPERIMENTAL_TL = {
+    "compare_rfu_assignments",
     "RegulatoryOverlapSummary",
     "RegulatoryOverlapPlot",
     "prepare_regulatory_overlap_plot",

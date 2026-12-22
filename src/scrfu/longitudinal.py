@@ -490,30 +490,39 @@ def rfu_longitudinal_dynamics(
     compartment_key = data.parameters.get("compartment_key")
     metadata = data.sample_metadata
     groups = [donor_key, *([compartment_key] if compartment_key else [])]
-    trajectory_rows: list[dict[str, Any]] = []
-    class_rows: list[dict[str, Any]] = []
+    class_blocks: list[pd.DataFrame] = []
+    trajectory_blocks: list[pd.DataFrame] = []
+    rfus = list(data.sample_matrix.columns)
+    timepoints = data.parameters["ordered_timepoints"]
+    rank = {value: index for index, value in enumerate(timepoints)}
     for group_key, sample_meta in metadata.groupby(
         groups[0] if len(groups) == 1 else groups, observed=True, sort=True
     ):
+        if not rfus:
+            continue
+        if not data.sample_matrix.columns.is_unique:
+            raise TypeError("Longitudinal dynamics require unique RFU labels.")
         keys = group_key if isinstance(group_key, tuple) else (group_key,)
+        identity = dict(zip(groups, keys, strict=True))
         sample_meta = sample_meta.copy()
-        rank = {value: index for index, value in enumerate(data.parameters["ordered_timepoints"])}
         sample_meta["_time_rank"] = sample_meta[time_key].map(rank)
         sample_meta = sample_meta.sort_values("_time_rank", kind="stable")
         samples = sample_meta.index.tolist()
-        for rfu in data.sample_matrix.columns:
-            abundance = data.sample_matrix.loc[samples, rfu].astype(float).to_numpy()
-            observed_count = len(abundance)
-            coverage = observed_count / len(data.parameters["ordered_timepoints"])
-            present = abundance > minimum_abundance
-            transitions = (
-                int(np.count_nonzero(np.diff(present.astype(int)))) if len(present) > 1 else 0
-            )
+        observed_count = len(samples)
+        coverage = observed_count / len(timepoints)
+        sufficiently_observed = (
+            observed_count >= minimum_timepoints and coverage >= minimum_timepoint_proportion
+        )
+
+        # Select observed visits once per group. Rows are RFUs, columns are visits.
+        values = data.sample_matrix.loc[samples].astype(float).to_numpy().T
+        present = values > minimum_abundance
+        transitions = np.count_nonzero(present[:, 1:] != present[:, :-1], axis=1)
+        labels = []
+        folds = []
+        for index, abundance in enumerate(values):
             first, last = float(abundance[0]), float(abundance[-1])
             fold = (last + pseudocount) / (first + pseudocount)
-            sufficiently_observed = (
-                observed_count >= minimum_timepoints and coverage >= minimum_timepoint_proportion
-            )
             if not sufficiently_observed:
                 label = "insufficient_coverage"
             elif first <= appearance_threshold < last:
@@ -524,9 +533,9 @@ def rfu_longitudinal_dynamics(
                 label = "expanding"
             elif fold <= 1 / contraction_fold_change:
                 label = "contracting"
-            elif transitions > 1:
+            elif transitions[index] > 1:
                 label = "intermittent"
-            elif present.all():
+            elif present[index].all():
                 variability = (abundance.max() + pseudocount) / (abundance.min() + pseudocount)
                 label = (
                     "persistent_stable"
@@ -535,33 +544,38 @@ def rfu_longitudinal_dynamics(
                 )
             else:
                 label = "intermittent"
-            identity = dict(zip(groups, keys, strict=True))
-            class_rows.append(
+            labels.append(label)
+            folds.append(fold)
+
+        class_blocks.append(
+            pd.DataFrame(
                 {
-                    **identity,
-                    "rfu_label": rfu,
-                    "classification": label,
+                    **{key: [value] * len(rfus) for key, value in identity.items()},
+                    "rfu_label": rfus,
+                    "classification": labels,
                     "observed_timepoint_count": observed_count,
                     "observed_timepoint_proportion": coverage,
-                    "first_abundance": first,
-                    "last_abundance": last,
-                    "fold_change": fold,
+                    "first_abundance": values[:, 0],
+                    "last_abundance": values[:, -1],
+                    "fold_change": folds,
                     "presence_transition_count": transitions,
                 }
             )
-            for sample, (_, meta), value in zip(
-                samples, sample_meta.iterrows(), abundance, strict=True
-            ):
-                trajectory_rows.append(
-                    {
-                        **identity,
-                        "sample": sample,
-                        "timepoint": meta[time_key],
-                        "rfu_label": rfu,
-                        "abundance": value,
-                        "observed": True,
-                    }
-                )
+        )
+        # Keep the original RFU-major order and pandas row-wise timepoint types.
+        times = [meta[time_key] for _, meta in sample_meta.iterrows()]
+        trajectory_blocks.append(
+            pd.DataFrame(
+                {
+                    **{key: [value] * values.size for key, value in identity.items()},
+                    "sample": samples * len(rfus),
+                    "timepoint": times * len(rfus),
+                    "rfu_label": [rfu for rfu in rfus for _ in samples],
+                    "abundance": values.ravel(),
+                    "observed": True,
+                }
+            )
+        )
     parameters = {
         "minimum_abundance": minimum_abundance,
         "minimum_timepoints": minimum_timepoints,
@@ -574,8 +588,8 @@ def rfu_longitudinal_dynamics(
         "no_imputation": True,
     }
     return LongitudinalDynamicsResult(
-        pd.DataFrame(class_rows),
-        pd.DataFrame(trajectory_rows),
+        pd.concat(class_blocks, ignore_index=True) if class_blocks else pd.DataFrame(),
+        pd.concat(trajectory_blocks, ignore_index=True) if trajectory_blocks else pd.DataFrame(),
         data.missingness_mask.copy(),
         parameters,
     )

@@ -137,8 +137,8 @@ def permute_fixed_groups(
         if features.empty or features.isna().any().any():
             raise ValueError("All receptors need explicit, non-missing matching strata.")
     rng = np.random.default_rng(random_state)
-    for indices in features.groupby(
-        list(features.columns), sort=True, observed=True
-    ).groups.values():
+    strata_keys = list(features.columns)
+    key = strata_keys[0] if len(strata_keys) == 1 else strata_keys
+    for indices in features.groupby(key, sort=True, observed=True).groups.values():
         labels.loc[indices] = rng.permutation(labels.loc[indices].to_numpy())
     return labels.reindex(grouping.index)

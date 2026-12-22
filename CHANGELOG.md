@@ -2,6 +2,13 @@
 
 ## 0.5.0.dev0 — unreleased
 
+- Batch RFU dynamics within donors and compartments. Group threshold scans by
+  row position to prevent duplicated index labels from mixing samples. Compare
+  saved nearest RFUs separately from threshold decisions with
+  `tl.compare_rfu_assignments`. The upstream encoder and defaults are unchanged.
+- Use a scalar key for single-column permutation strata and set missing UMAP
+  colors on a copied colormap with the supported Matplotlib interface.
+
 - Add opt-in regulatory locus y limits and caller-selected variant guides, plus
   explicit network identifier-scope labels; existing defaults and prepared data
   remain unchanged. Add a separate synthetic counting-unit fixture with

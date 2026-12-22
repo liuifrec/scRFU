@@ -159,6 +159,42 @@ def benchmark_representation_stability(
     )
 
 
+def _threshold_pass_counts(scores: pd.Series, cutoffs: list[float]) -> tuple[int, np.ndarray]:
+    """Count inclusive passes without changing scalar comparison precision."""
+    valid = scores.dropna()
+    if len(cutoffs) == 1:
+        # A single scan needs no ordering and stays linear in the row count.
+        return len(valid), np.array([valid.ge(cutoffs[0]).sum()], dtype=np.intp)
+    values = np.sort(valid.to_numpy())
+    n = len(values)
+    if not n:
+        return n, np.zeros(len(cutoffs), dtype=np.intp)
+    if values.dtype.kind in "iu":
+        # Mixing floats, signed and unsigned cutoffs in one array can silently
+        # round adjacent integer thresholds above 2**53 to the same value.
+        limits = np.iinfo(values.dtype)
+        counts = np.empty(len(cutoffs), dtype=np.intp)
+        fractional = []
+        for i, cutoff in enumerate(cutoffs):
+            if not isinstance(cutoff, (int, np.integer)):
+                fractional.append(i)
+                continue
+            value = int(cutoff)
+            if value <= limits.min or value > limits.max:
+                counts[i] = n if value <= limits.min else 0
+            else:
+                counts[i] = n - values.searchsorted(values.dtype.type(value), side="left")
+        if fractional:
+            # Promote integer scores for floating-point comparisons only once.
+            counts[fractional] = n - values.searchsorted([cutoffs[i] for i in fractional])
+        return n, counts
+    if values.dtype.kind in "fc" and not isinstance(scores.dtype, pd.ArrowDtype):
+        # A Python float may compare at Float32 precision, while a NumPy
+        # float64 scalar may promote the same scores to double precision.
+        cutoffs = [np.result_type(values, t).type(t) for t in cutoffs]
+    return n, n - np.searchsorted(values, cutoffs, side="left")
+
+
 def threshold_sensitivity(
     data: pd.DataFrame,
     thresholds: Sequence[float],
@@ -172,22 +208,28 @@ def threshold_sensitivity(
     if groupby is not None and groupby not in data:
         raise ValueError(f"Threshold sensitivity input is missing {groupby!r}.")
     scores = pd.to_numeric(data[score_col], errors="coerce")
-    rows: list[dict[str, Any]] = []
+    cutoffs = list(thresholds)
+    if any(not np.isfinite(t) for t in cutoffs):
+        raise ValueError("Thresholds must be finite.")
+    if not cutoffs:
+        return pd.DataFrame()
+    # Group the aligned score series itself. Selecting by subset.index would
+    # include unrelated rows whenever a label occurs in more than one group.
     groups = (
-        [(None, data)] if groupby is None else data.groupby(groupby, observed=True, dropna=False)
+        [(None, scores)]
+        if groupby is None
+        else scores.groupby(data[groupby], observed=True, dropna=False)
     )
-    for threshold in thresholds:
-        if not np.isfinite(threshold):
-            raise ValueError("Thresholds must be finite.")
-        for group, subset in groups:
-            eligible_scores = scores.loc[subset.index].dropna()
+    summaries = [(label, *_threshold_pass_counts(subset, cutoffs)) for label, subset in groups]
+    rows: list[dict[str, Any]] = []
+    for i, threshold in enumerate(cutoffs):
+        for group, eligible, counts in summaries:
+            passed = int(counts[i])
             row = {
                 "threshold": float(threshold),
-                "eligible_score_count": len(eligible_scores),
-                "threshold_pass_count": int(eligible_scores.ge(threshold).sum()),
-                "threshold_pass_fraction": float(eligible_scores.ge(threshold).mean())
-                if len(eligible_scores)
-                else np.nan,
+                "eligible_score_count": eligible,
+                "threshold_pass_count": passed,
+                "threshold_pass_fraction": passed / eligible if eligible else np.nan,
             }
             if groupby is not None:
                 row[groupby] = group

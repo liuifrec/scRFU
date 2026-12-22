@@ -348,8 +348,7 @@ def rfu_umap(
         if cax is not None and (cax is ax or cax.figure is not ax.figure):
             raise ValueError("cax must be a separate Axes in the plot's figure.")
         scores, scale = _umap_scale(values, norm, vmin, vmax)
-        color_map = colormaps.get_cmap(cmap).copy()
-        color_map.set_bad(missing_color)
+        color_map = colormaps.get_cmap(cmap).with_extremes(bad=missing_color)
         points = ax.scatter(
             xy[:, 0],
             xy[:, 1],

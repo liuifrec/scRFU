@@ -154,4 +154,101 @@ def reference_coverage(
     return pd.DataFrame(rows, columns=columns)
 
 
-__all__ = ["REFERENCE_COVERAGE_STATUSES", "reference_coverage"]
+def _nearest_calls(data: pd.DataFrame, reference_id: str) -> pd.DataFrame:
+    required = ["cdr3aa", "reference_id", "rfu_id_nearest"]
+    if (
+        not isinstance(data, pd.DataFrame)
+        or data.empty
+        or not data.columns.is_unique
+        or not set(required).issubset(data)
+    ):
+        raise ValueError(f"Provide a nonempty table with unique columns including {required}.")
+    if data.reference_id.isna().any() or set(data.reference_id) != {reference_id}:
+        raise ValueError("All rows must use the requested reference_id.")
+    if (
+        data.cdr3aa.isna().any()
+        or not data.cdr3aa.map(lambda x: isinstance(x, str) and bool(x) and x.strip() == x).all()
+    ):
+        raise ValueError("Supply nonempty, trimmed cdr3aa strings.")
+    calls = data["rfu_id_nearest"].reset_index(drop=True)
+    present = calls.dropna()
+    if len(present) and (
+        not pd.api.types.is_numeric_dtype(present)
+        or pd.api.types.is_bool_dtype(present)
+        or pd.api.types.is_complex_dtype(present)
+        or not present.between(1, 2**53 - 1).all()
+        or not present.mod(1).eq(0).all()
+    ):
+        raise ValueError("Nearest RFU IDs must be positive integer numbers or missing.")
+    passed = data.get("pass_thr", pd.Series(pd.NA, index=data.index)).reset_index(drop=True)
+    if not passed.dropna().map(lambda v: isinstance(v, (bool, np.bool_))).all():
+        raise ValueError("pass_thr must contain booleans or missing values.")
+    if (calls.isna() & passed.notna()).any():
+        raise ValueError("A threshold decision requires a nearest RFU ID.")
+    decisions = pd.DataFrame(
+        {
+            "cdr3aa": data.cdr3aa.reset_index(drop=True).astype("string"),
+            "nearest": pd.array(calls, dtype="Int64"),
+            "passed": pd.array(passed, dtype="boolean"),
+        }
+    ).drop_duplicates()
+    if decisions.cdr3aa.duplicated().any():
+        raise ValueError("Conflicting calls for a repeated cdr3aa in one run.")
+    return decisions
+
+
+def compare_rfu_assignments(
+    left: pd.DataFrame, right: pd.DataFrame, *, reference_id: str
+) -> pd.DataFrame:
+    """Audit nearest labels and threshold decisions per distinct CDR3 beta string.
+
+    Use one externally verified, ordered reference for both tables. Supply
+    cdr3aa, reference_id, numeric rfu_id_nearest and optionally boolean pass_thr.
+    A missing threshold decision means unknown. Pass the full lists before
+    filtering. Repeated concordant rows count once. Rows exclusive to one side
+    are retained and never counted as a change in nearest label. The output
+    aggregates the union by length, availability, label agreement and both
+    decisions. No sequence identifiers or receptor strings are returned.
+    """
+    if (
+        not isinstance(reference_id, str)
+        or reference_id.lower() in {"", "unknown", "unverified", "none", "na", "null", "nan"}
+        or reference_id.strip() != reference_id
+    ):
+        raise ValueError("Provide a nonempty, trimmed reference_id.")
+    joined = _nearest_calls(left, reference_id).merge(
+        _nearest_calls(right, reference_id),
+        how="outer",
+        on="cdr3aa",
+        suffixes=("_left", "_right"),
+        validate="1:1",
+        indicator="availability",
+    )
+    comparison = pd.DataFrame(
+        {
+            "length": joined.cdr3aa.str.len().astype("int64"),
+            "availability": joined.availability.astype(str),
+            "nearest": np.where(
+                joined.nearest_left.isna() | joined.nearest_right.isna(),
+                "unavailable",
+                np.where(
+                    joined.nearest_left.eq(joined.nearest_right).fillna(False), "same", "different"
+                ),
+            ),
+        }
+    )
+    for side in ("left", "right"):
+        status = joined["passed_" + side]
+        comparison[side + "_threshold"] = np.where(
+            status.isna(), "unknown", np.where(status.fillna(False), "pass", "below")
+        )
+    result = (
+        comparison.groupby(list(comparison), sort=True, observed=True)
+        .size()
+        .reset_index(name="sequences")
+    )
+    result.insert(0, "reference_id", reference_id)
+    return result
+
+
+__all__ = ["REFERENCE_COVERAGE_STATUSES", "reference_coverage", "compare_rfu_assignments"]
