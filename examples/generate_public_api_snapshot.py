@@ -119,6 +119,27 @@ def main() -> None:
     bcr = importlib.import_module("scrfu.bcr")
     for name in sorted(bcr.__all__):
         entries.append(_entry("scrfu.bcr", name, "experimental"))
+    experimental = []
+    if args.release_line == "0.5":
+        experimental.extend(
+            [
+                "scrfu.alfu",
+                "scrfu.alfu_recurrence",
+                "scrfu.alfu_transfer",
+                "scrfu.trajectory",
+                "scrfu.tissue",
+                "scrfu.phenotype",
+            ]
+        )
+    for namespace in experimental:
+        module = importlib.import_module(namespace)
+        for name in sorted(getattr(module, "__all__", vars(module))):
+            obj = getattr(module, name)
+            if name.startswith("_") or not (inspect.isfunction(obj) or inspect.isclass(obj)):
+                continue
+            if not hasattr(module, "__all__") and obj.__module__ != namespace:
+                continue
+            entries.append(_entry(namespace, name, "experimental"))
     entries.extend(
         [
             _entry("scrfu.cli", "build_parser", "stable"),

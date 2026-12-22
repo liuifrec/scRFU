@@ -8,6 +8,13 @@
   `tl.compare_rfu_assignments`. The upstream encoder and defaults are unchanged.
 - Use a scalar key for single-column permutation strata and set missing UMAP
   colors on a copied colormap with the supported Matplotlib interface.
+- Add experimental paired trajectories, verified reference crosswalks,
+  descriptive matched-dosage contrasts, tissue comparisons and conditional
+  phenotype occupancy. Preserve rare conditional misses in highly skewed strata.
+- Add the experimental ALFU profile, recurrence and transfer audits for externally
+  called B-cell lineages. Reuse donor and visit counts for repeated comparisons.
+  These tools measure observed paired-chain features. Antibody function remains
+  unvalidated.
 
 - Add opt-in regulatory locus y limits and caller-selected variant guides, plus
   explicit network identifier-scope labels; existing defaults and prepared data
