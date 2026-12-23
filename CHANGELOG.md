@@ -2,6 +2,10 @@
 
 ## 0.5.0.dev0 — unreleased
 
+- Add experimental `tl.rfu_state_support` for single-cell state composition,
+  with equal weighting of receptor identities or donors and a sensitivity
+  analysis removing the most common receptor in each state.
+
 - Batch RFU dynamics within donors and compartments. Group threshold scans by
   row position to prevent duplicated index labels from mixing samples. Compare
   saved nearest RFUs separately from threshold decisions with
