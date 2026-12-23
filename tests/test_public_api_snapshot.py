@@ -107,3 +107,28 @@ def test_composition_development_signatures_match_snapshot(name) -> None:
     )
     for option in options:
         assert signature.parameters[option].kind is inspect.Parameter.KEYWORD_ONLY
+
+
+@pytest.mark.parametrize(
+    ("namespace", "name"),
+    [
+        ("scrfu.doctor", "doctor_report"),
+        ("scrfu.tl", "assign_rfu"),
+        ("scrfu.tl", "call_rfu"),
+        ("scrfu.tl", "call_rfu_repo"),
+        ("scrfu.tl", "call_rfu_table"),
+    ],
+)
+def test_backend_development_signatures_match_snapshot(namespace: str, name: str) -> None:
+    snapshot = json.loads((Path(__file__).parents[1] / "docs/public_api_0.5.json").read_text())
+    entry = next(
+        item
+        for item in snapshot["entries"]
+        if (item["namespace"], item["name"]) == (namespace, name)
+    )
+    signature = inspect.signature(getattr(importlib.import_module(namespace), name))
+    assert str(signature) == entry["signature"]
+    assert signature.parameters["wrapper_r_path"].default is None
+    if name == "doctor_report":
+        assert signature.parameters["rfu_dir"].default is None
+        assert signature.parameters["rscript_bin"].default == "Rscript"

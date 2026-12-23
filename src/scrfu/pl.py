@@ -29,7 +29,7 @@ else:
     Axes = Any
 
 
-def _get_ax(ax: Axes | None) -> Axes:
+def _get_ax(ax: Axes | None, **subplot_kwargs: Any) -> Axes:
     if ax is not None:
         return ax
     try:
@@ -38,7 +38,7 @@ def _get_ax(ax: Axes | None) -> Axes:
         raise ImportError(
             "Plotting requires matplotlib; install scRFU with `pip install scrfu[plotting]`."
         ) from exc
-    _, ax = plt.subplots()
+    _, ax = plt.subplots(**subplot_kwargs)
     return ax
 
 
@@ -671,6 +671,7 @@ __all__ = [
     "regulatory_locus",
     "regulatory_overlap",
     "regulatory_network",
+    "rfu_state_comparison",
     "rfu_umap",
     "rfu_vj_usage",
     "rfu_cdr3_spectratype",
@@ -781,8 +782,11 @@ def regulatory_locus(
 
     Choose track from result.tracks.track_id; automatic selection requires
     exactly one track with selected records. Compose aligned panels by passing
-    separate Axes for each track. Coordinates share the prepared interval;
-    heterogeneous effects retain separate original scales. No effect alignment,
+    separate Axes for each track. Coordinates share the prepared interval.
+    Default ticks show whole base positions with spacing based on panel width.
+    With sharex=True, only panels with visible tick labels get an x caption.
+    Caller-supplied tick locations and labels take precedence.
+    Heterogeneous effects retain separate original scales. No effect alignment,
     significance threshold, LD, recombination map or credible set is computed.
 
     Orange points mark exact ordered variants shared between selected RFU and
@@ -837,8 +841,8 @@ def regulatory_locus(
         guide_positions = sorted(
             set(result.points.loc[result.points.variant_key.isin(guides), "position"])
         )
-    ax = _get_ax(ax)
-    from matplotlib.ticker import FuncFormatter
+    ax = _get_ax(ax, layout="constrained")
+    from matplotlib.ticker import FuncFormatter, MaxNLocator
 
     for position in guide_positions:
         ax.axvline(
@@ -856,9 +860,9 @@ def regulatory_locus(
             subset = group.loc[group.zero_p_censored.eq(censored)]
             if subset.empty:
                 continue
-            label = "Exact shared variant" if shared else "Supplied record"
+            label = "Exact RFU–external match" if shared else "Supplied record"
             if censored:
-                label += " (zero p; display floor)"
+                label += " (zero p at display floor)"
             ax.scatter(
                 subset.position.to_numpy(dtype=float),
                 subset.plot_value.to_numpy(dtype=float),
@@ -895,13 +899,71 @@ def regulatory_locus(
     p = result.provenance
     left, right = p["start"], p["end"]
     ax.set_xlim((left - 0.5, right + 0.5) if left == right else (left, right))
-    ax.set_xlabel(f"{p['genome_build']} chromosome {p['chromosome']} position (bp)")
-    ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:,.0f}"))
+    if ax.xaxis.isDefault_majloc:
+        # Matplotlib estimates tick space for labels about four digits wide.
+        # Allow for full, comma-separated positions and a small gap.
+        columns = len(f"{right:,}") + 2
+        bins = max(2, min(8, 4 * ax.xaxis.get_tick_space() // columns))
+        minimum = 1 if left == right else 2
+        ax.xaxis.set_major_locator(MaxNLocator(nbins=bins, integer=True, min_n_ticks=minimum))
+    if ax.xaxis.isDefault_majfmt:
+        ax.xaxis.set_major_formatter(
+            FuncFormatter(lambda x, _: f"{int(x):,}" if float(x).is_integer() else f"{x:,}")
+        )
+    if ax.get_xticklabels() and not ax.get_xlabel():
+        ax.set_xlabel(f"{p['genome_build']} chromosome {p['chromosome']} position (bp)")
     if limits is not None:
         ax.set_ylim(*limits)
     elif info.measure == "pip":
         ax.set_ylim(0, 1)
     return ax
+
+
+def _overlap_comparison(ax, prepared, colors, normalize):
+    """Align the three unit tables by metric, leaving RFU-only gaps explicit."""
+    counts = prepared.counts
+    levels = ("variant", "variant_rfu", "rfu")
+    # The RFU view contains the complete ordered set of categories.
+    labels = counts.loc[counts.level.eq("rfu"), ["metric", "label"]]
+    rows = {(row.level, row.metric): row for row in counts.itertuples(index=False)}
+    limit = 1 if normalize else max(1, int(counts.denominator.max()))
+    width = 0.76
+    for y, metric in enumerate(labels.metric):
+        for x, level in enumerate(levels):
+            if metric == "different_variants_only" and level != "rfu":
+                ax.text(x, y, "N/A", ha="center", va="center", color="#606B78", fontsize="small")
+                continue
+            row = rows[level, metric]
+            if pd.isna(row.n):
+                text = "Unsupplied" if row.status == "unsupplied_layer" else "Unknown"
+            elif normalize and pd.isna(row.fraction):
+                text = f"Undefined ({row.n}/0)"
+            else:
+                value = row.fraction if normalize else row.n
+                ax.hlines(y + 0.21, x - width / 2, x + width / 2, color="#E4E9EE", linewidth=3)
+                ax.barh(
+                    y + 0.21,
+                    width * value / limit,
+                    left=x - width / 2,
+                    height=0.1,
+                    color=colors.get(metric, "#0072B2"),
+                    zorder=3,
+                )
+                ax.text(x, y - 0.08, f"{row.n:,} / {row.denominator:,}", ha="center", va="center")
+                continue
+            ax.text(x, y, text, ha="center", va="center", color="#606B78", fontsize="small")
+    ax.set_xticks(range(3), ["Variants", "Variant–RFU pairs", "RFUs"], weight="bold")
+    ax.set_yticks(range(len(labels)), labels.label)
+    ax.xaxis.tick_top()
+    ax.tick_params(axis="both", length=0, pad=7)
+    ax.set_xlim(-0.5, 2.5)
+    ax.set_ylim(len(labels) - 0.5, -0.5)
+    ax.spines[:].set_visible(False)
+    return (
+        "Bar length shows the fraction of each unit’s denominator"
+        if normalize
+        else f"Bar length shows count from 0 to {limit:,}"
+    )
 
 
 def regulatory_overlap(
@@ -918,7 +980,10 @@ def regulatory_overlap(
     Accept a Phase I RegulatoryOverlapSummary or prepared RegulatoryOverlapPlot.
     For a summary, omitted level/view mean variant/exclusive; for a prepared
     object they retain its declared choices. Supported units are variant,
-    variant_rfu and rfu. Views are exclusive, marginal, high_pip or conditional.
+    variant_rfu, rfu and all. Use level="all" for aligned columns on one Axes.
+    Each cell reports count / full denominator. Bars share a count scale by
+    default, or span 0 to 1 with normalize=True. N/A marks a category defined
+    only for RFUs. Views are exclusive, marginal, high_pip or conditional.
     RFU exclusive categories split same-variant from different-variant unions.
     Normalization uses the complete unit denominator; unknown/zero-denominator
     fractions are never replaced with zero. No counts are recomputed from cells.
@@ -949,10 +1014,35 @@ def regulatory_overlap(
         if set(palette) - set(prepared.counts.metric):
             raise ValueError("Palette keys must be metrics in this prepared view")
         colors.update(palette)
-    ax = _get_ax(ax)
+    ax = _get_ax(ax, figsize=(7.6, 4.6), layout="constrained")
+    p, original = prepared.provenance, prepared.provenance["summary"]
+    kind = {
+        "exclusive": "Exclusive eQTL/caQTL intersections",
+        "marginal": "Observed marginals (overlap)",
+        "high_pip": f"Supplied PIP ≥ {original['pip_threshold']:g} (overlap)",
+        "conditional": f"Conditional: {original['conditional_col']} (overlap)",
+    }[p["view"]]
+    policy = "Exact + reversed matches" if original["include_reversed"] else "Exact ordered matches"
+    unsupplied = (
+        ", ".join(layer for layer, supplied in original["layer_supplied"].items() if not supplied)
+        or "none"
+    )
+    evidence = (
+        f"{policy}: {original['included_exact_pairs']} exact / {original['included_reversed_pairs']} reversed pairs\n"
+        f"Unresolved RFU-QTL records: {original['unresolved_rfu_records']}; unsupplied: {unsupplied}"
+    )
+    if p["level"] == "all":
+        scale = _overlap_comparison(ax, prepared, colors, normalize)
+        ax.set_title(kind, pad=12)
+        ax.set_xlabel(
+            f"{scale}\n{evidence}\nOnly the RFU denominator includes unresolved records",
+            fontsize="small",
+            labelpad=8,
+        )
+        return ax
     values = prepared.counts.fraction if normalize else prepared.counts.n
     maximum = 1.0 if normalize else max(1.0, float(values.max()) if values.notna().any() else 1.0)
-    for y, (_, row) in enumerate(prepared.counts.iterrows()):
+    for y, row in enumerate(prepared.counts.itertuples(index=False)):
         value = row.fraction if normalize else row.n
         if pd.isna(row.n):
             label = (
@@ -969,25 +1059,20 @@ def regulatory_overlap(
         ax.text(x + maximum * 0.02, y, label, va="center", fontsize="small")
     ax.set_yticks(range(len(prepared.counts)), prepared.counts.label)
     ax.invert_yaxis()
+    from matplotlib.ticker import MaxNLocator
+
     ax.set_xlim(0, maximum * 1.4)
-    p, original = prepared.provenance, prepared.provenance["summary"]
+    if ax.xaxis.isDefault_majloc:
+        if normalize:
+            ax.set_xticks(np.linspace(0, 1, 5))
+        else:
+            ax.xaxis.set_major_locator(MaxNLocator(integer=True, min_n_ticks=1, nbins=6))
     unit = {
         "variant": "Genomic variants",
         "variant_rfu": "Variant–RFU associations",
         "rfu": "Distinct RFUs",
     }[p["level"]]
-    kind = {
-        "exclusive": "Exclusive eQTL/caQTL intersections",
-        "marginal": "Observed marginals (overlap)",
-        "high_pip": f"Supplied PIP ≥ {original['pip_threshold']:g} (overlap)",
-        "conditional": f"Conditional: {original['conditional_col']} (overlap)",
-    }[p["view"]]
     ax.set_title(f"{unit}\n{kind}")
-    policy = "Exact + reversed matches" if original["include_reversed"] else "Exact ordered matches"
-    unsupplied = (
-        ", ".join(layer for layer, supplied in original["layer_supplied"].items() if not supplied)
-        or "none"
-    )
     qualifier = (
         "RFU denominator retains unresolved records"
         if p["level"] == "rfu"
@@ -995,8 +1080,7 @@ def regulatory_overlap(
     )
     ax.set_xlabel(
         f"{'Fraction' if normalize else 'Count'}; full denominator = {p['denominator']}\n"
-        f"{policy}: {original['included_exact_pairs']} exact / {original['included_reversed_pairs']} reversed pairs\n"
-        f"Unresolved RFU-QTL records: {original['unresolved_rfu_records']}; unsupplied: {unsupplied}\n{qualifier}",
+        f"{evidence}\n{qualifier}",
         fontsize="small",
     )
     return ax
@@ -1025,6 +1109,9 @@ def regulatory_network(
     source/release/context when labels are drawn. These describe identifier
     namespaces, not significance, validated function or qualification thresholds.
     False preserves the compact labels. No metadata is used to infer edges.
+    Labels sit outside the markers in point units. For a dense display, use a
+    taller Axes or reduce the selection during preparation. Edges of the same
+    target type may share a line collection. Count records from display_edges.
     Return the supplied/new Axes. No automatic save/show or layout dependency.
     """
     if not isinstance(result, RegulatoryNetworkResult):
@@ -1044,18 +1131,23 @@ def regulatory_network(
         if set(palette) - set(colors):
             raise ValueError("Palette keys must be rfu, variant, gene, peak or trait")
         colors.update(palette)
-    ax = _get_ax(ax)
-    nodes = result.display_nodes.set_index("node_id")
-    for edge in result.display_edges.itertuples(index=False):
-        left, right = nodes.loc[edge.source], nodes.loc[edge.target]
-        ax.plot(
-            [left.x, right.x],
-            [left.y, right.y],
-            color=colors[right.kind],
-            linewidth=0.8,
-            alpha=0.65,
-            zorder=1,
-        )
+    ax = _get_ax(ax, layout="constrained")
+    from matplotlib.collections import LineCollection
+
+    nodes, edges = result.display_nodes, result.display_edges
+    by_id = {node.node_id: node for node in nodes.itertuples(index=False)}
+    # Keep a segment for each supplied record, including coincident endpoints.
+    # Batch repeated links without building two Series and an artist per edge.
+    by_kind: dict[str, list] = {}
+    for source, target in zip(edges.source, edges.target, strict=True):
+        left, right = by_id[source], by_id[target]
+        by_kind.setdefault(right.kind, []).append(((left.x, left.y), (right.x, right.y)))
+    for kind, segments in by_kind.items():
+        style = dict(color=colors[kind], linewidth=0.8, alpha=0.65, zorder=1, rasterized=rasterized)
+        if len(segments) == 1:
+            ax.plot(*zip(*segments[0], strict=True), **style)
+        else:
+            ax.add_collection(LineCollection(segments, **style), autolim=False)
     for kind, color in colors.items():
         group = nodes.loc[nodes.kind.eq(kind)]
         if len(group):
@@ -1075,20 +1167,18 @@ def regulatory_network(
                 rasterized=rasterized,
             )
     if labels:
-        for node in nodes.itertuples():
+        gap = np.sqrt(node_size) / 2 + 2.5
+        for node in by_id.values():
             if node.kind == "variant":
-                x, y, align, label = node.x, node.y + 0.035, "center", node.label
+                offset, align, label = (0, gap), "center", node.label
             elif node.kind == "rfu":
-                x, y, align, label = node.x - 0.05, node.y, "right", node.label
+                offset, align, label = (-gap, 0), "right", node.label
             else:
-                x, y, align = node.x + 0.05, node.y, "left"
-                label = (
-                    node.label
-                    + "\n"
-                    + " / ".join(
-                        str(value) for value in (node.source, node.context) if pd.notna(value)
-                    )
+                offset, align = (gap, 0), "left"
+                metadata = " / ".join(
+                    str(value) for value in (node.source, node.context) if pd.notna(value)
                 )
+                label = f"{node.label}\n{metadata}" if metadata else node.label
             if scope_labels:
                 if node.kind == "variant":
                     label = f"{node.genome_build}\n{node.label}"
@@ -1114,13 +1204,15 @@ def regulatory_network(
                             if pd.notna(value)
                         )
                     )
-            ax.text(
-                x,
-                y,
+            ax.annotate(
                 label,
+                xy=(node.x, node.y),
+                xytext=offset,
+                textcoords="offset points",
                 ha=align,
-                va="center",
+                va="bottom" if node.kind == "variant" else "center",
                 fontsize=fontsize,
+                parse_math=False,
                 bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.8, "pad": 0.4},
             )
     if nodes.empty:
@@ -1144,7 +1236,84 @@ def regulatory_network(
         (-1.2 if scope_labels else -0.6) if labels else -0.1,
         3.3 if labels and scope_labels else 3.1 if labels else 2.1,
     )
-    ax.set_ylim(0, 1.04)
+    ax.set_ylim((-0.04, 1.08) if labels and scope_labels else (0, 1.04))
     ax.set_axis_off()
     ax.set_title("Supplied variant-to-target associations (exact ordered matches)")
     return ax
+
+
+def rfu_state_comparison(
+    adata: Any,
+    *,
+    key: str = "scrfu_state_comparison",
+    match: str = "eligible",
+    metric: str = "top_share",
+    labels: tuple[str, str] | None = None,
+    ax: Axes | None = None,
+    show: bool = False,
+) -> Axes:
+    """Plot paired state measurements. Coincident points scale with log2 count.
+
+    Supply the annotated AnnData or the result of calling the analysis with
+    inplace=False. Choose a support rule in counts.match. The diagonal denotes
+    equal fractions. The default shows the fraction of cells in each
+    RFU and state carrying its most frequent donor-specific TCRβ identity.
+    With default fields an identity combines a person, the recorded CDR3
+    nucleotide sequence and the TRBV and TRBJ calls. Maxima can differ by state.
+    """
+    from .state_comparison import _result
+
+    result = _result(adata, key)
+    titles = {
+        "top_share": "Leading donor-specific identity share",
+        "cell_fraction": "Cell fraction",
+        "identity_fraction": "Identity-weighted state fraction",
+        "donor_fraction": "Donor-weighted state fraction",
+        "cell_fraction_without_top": "Cell fraction after leader removal",
+    }
+    if metric not in titles or match not in result.counts.match.values:
+        raise ValueError("Unknown metric or support match.")
+    if labels is not None and (
+        not isinstance(labels, tuple)
+        or len(labels) != 2
+        or not all(isinstance(x, str) and x.strip() for x in labels)
+    ):
+        raise ValueError("Supply two nonempty display labels.")
+    names = result.params["states"] if labels is None else labels
+    q = result.pairs
+    cols = ["first_" + metric, "second_" + metric]
+    subset = q.loc[q[match], cols]
+    valid = subset.dropna()
+    points = valid.value_counts().rename("n").reset_index()
+    plot_ax = _get_ax(ax, figsize=(5, 5), layout="constrained")
+    plot_ax.plot([0, 1], [0, 1], lw=1, ls="--", color="#8193a5", zorder=0)
+    if len(points):
+        x, y = points[cols[0]], points[cols[1]]
+        colors = np.where(y > x, "#08786e", np.where(x > y, "#b85426", "#68788d"))
+        plot_ax.scatter(
+            x,
+            y,
+            s=15 + 16 * np.log2(points.n),
+            c=colors,
+            alpha=0.78,
+            linewidths=0.3,
+            edgecolors="white",
+        )
+    else:
+        plot_ax.text(
+            0.5,
+            0.5,
+            "No eligible pairs with defined values",
+            transform=plot_ax.transAxes,
+            ha="center",
+            bbox={"fc": "white", "ec": "none"},
+        )
+    plot_ax.set(xlim=(-0.035, 1.035), ylim=(-0.035, 1.035), aspect="equal")
+    plot_ax.set_xlabel(str(names[0]), parse_math=False)
+    plot_ax.set_ylabel(str(names[1]), parse_math=False)
+    plot_ax.set_title(f"{titles[metric]}\n{len(valid):,} of {len(subset):,} eligible RFUs shown")
+    if show:
+        import matplotlib.pyplot as plt
+
+        plt.show()
+    return plot_ax

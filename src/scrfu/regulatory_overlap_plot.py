@@ -27,7 +27,9 @@ def prepare_regulatory_overlap_plot(
 ) -> RegulatoryOverlapPlot:
     """Select existing counts; never reconstruct evidence from RFU unions.
 
-    level is variant, variant_rfu or rfu. The exclusive view partitions observed
+    level is variant, variant_rfu, rfu or all. The all view stacks the three
+    sets of rows in that order and stores a mapping of denominators by level.
+    Each row retains its own denominator. The exclusive view partitions observed
     eQTL/caQTL support; RFUs distinguish both at the same variant from support
     only at different variants. Other views are overlapping marginals:
     marginal (observed records), high_pip (supplied thresholded PIP), or
@@ -36,15 +38,16 @@ def prepare_regulatory_overlap_plot(
     """
     if not isinstance(summary, RegulatoryOverlapSummary):
         raise TypeError("Expected RegulatoryOverlapSummary")
-    if level not in {"variant", "variant_rfu", "rfu"}:
-        raise ValueError("level must be variant, variant_rfu or rfu")
+    levels = ("variant", "variant_rfu", "rfu")
+    if level != "all" and level not in levels:
+        raise ValueError("level must be variant, variant_rfu, rfu or all")
     if view == "exclusive":
         categories = {
             "eqtl_only": "eQTL only",
             "caqtl_only": "caQTL only",
             "same_variant_eqtl_caqtl": "Both at same variant",
         }
-        if level == "rfu":
+        if level in ("rfu", "all"):
             categories["different_variants_only"] = "Both, different variants only"
         categories["neither_eqtl_caqtl"] = "Neither observed"
     elif view in {"marginal", "high_pip", "conditional"}:
@@ -54,13 +57,15 @@ def prepare_regulatory_overlap_plot(
         }
     else:
         raise ValueError("view must be exclusive, marginal, high_pip or conditional")
-    counts = (
-        summary.counts.loc[summary.counts.level.eq(level)]
-        .set_index("metric")
-        .loc[list(categories)]
-        .reset_index()
-        .copy(deep=True)
-    )
+    # No placeholder rows for inapplicable intersections. The RFU-only
+    # category cannot be observed (even as zero) for a single variant.
+    keys = [
+        (metric, unit)
+        for unit in (levels if level == "all" else (level,))
+        for metric in categories
+        if metric != "different_variants_only" or unit == "rfu"
+    ]
+    counts = summary.counts.set_index(["metric", "level"]).loc[keys].reset_index()
     counts["label"] = counts.metric.map(categories)
     counts["status"] = "observed_count"
     supplied = summary.provenance["layer_supplied"]
@@ -83,7 +88,11 @@ def prepare_regulatory_overlap_plot(
             "method": "regulatory_overlap_display",
             "level": level,
             "view": view,
-            "denominator": summary.provenance["denominators"][level],
+            "denominator": (
+                dict(summary.provenance["denominators"])
+                if level == "all"
+                else summary.provenance["denominators"][level]
+            ),
             "exclusive": view == "exclusive",
             "metrics": list(categories),
             "summary": deepcopy(summary.provenance),

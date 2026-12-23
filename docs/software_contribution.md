@@ -33,6 +33,23 @@ sequence distance, lineage, antigen recognition or functional equivalence.
 inference. See [scRFU's native schema](scverse_storage_schema.md) for the tested
 AnnData/MuData integration and its limitations.
 
+## From a pooled RFU to a comparison within a person
+
+[State support](state_support.md) shows the contribution of cells,
+donor-specific identities and people. The [two-state comparison](state_comparison.md)
+reports whether the most frequent identity occupies a larger share in one
+state and checks which people contributed to each state. The accompanying
+synthetic example groups cells by the joint donor, RFU and tissue key.
+It calculates the within-person contrast separately from the pooled API.
+
+[Receptor recurrence](receptor_recurrence.md) distinguishes reobserving a
+group from detecting its constituent identities at both visits. The
+[state dynamics](state_dynamics.md) workflow tracks membership and scores
+on an explicit visit design, with optional whole-RFU batches. Separately,
+[ALFU isotype summaries](alfu_isotype.md) use supplied B-cell lineage
+labels to describe observed isotypes. These summaries cannot infer
+class-switch direction, lineage ancestry or antibody function.
+
 ## Evidence and limits
 
 Existing tests cover reversible duplicate reconstruction, chunk/cache semantics,

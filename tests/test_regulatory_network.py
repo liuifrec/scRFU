@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from dataclasses import fields
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -199,3 +200,64 @@ def test_network_explicit_scope_labels_identify_metadata_without_significance():
     ax = scrfu.pl.regulatory_network(graph, scope_labels=True)
     assert any("unverified (not supplied)" in text.get_text() for text in ax.texts)
     plt.close("all")
+
+
+def test_network_batches_displayed_links_by_target_without_collapsing_records():
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+    from matplotlib.collections import LineCollection
+    from matplotlib.colors import to_hex
+
+    inputs = synthetic_inputs()
+    # Two distinct association records connect the same variant and gene.
+    inputs["eqtl"] = pd.concat(
+        [inputs["eqtl"], inputs["eqtl"].iloc[[0]].assign(beta=0.25)], ignore_index=True
+    )
+    graph = scrfu.tl.prepare_regulatory_network(
+        scrfu.tl.regulatory_triangulation(**inputs), max_variants=2
+    )
+    palette = {"rfu": "#123456", "gene": "#789abc", "peak": "#333333"}
+    fig, ax = plt.subplots()
+    scrfu.pl.regulatory_network(graph, ax=ax, palette=palette, labels=False, rasterized=True)
+    batches = {
+        to_hex(artist.get_colors()[0]): artist
+        for artist in ax.collections
+        if isinstance(artist, LineCollection)
+    }
+    assert set(batches) == {palette["rfu"], palette["gene"]}
+    assert len(ax.lines) == 1 and to_hex(ax.lines[0].get_color()) == palette["peak"]
+    assert not ax.texts
+    xy = graph.display_nodes.set_index("node_id")[["x", "y"]]
+    for layer, kind in [("rfu_qtl", "rfu"), ("eqtl", "gene"), ("caqtl", "peak")]:
+        rows = graph.display_edges.loc[graph.display_edges.layer.eq(layer)]
+        expected = np.stack([xy.loc[rows.source], xy.loc[rows.target]], axis=1)
+        if kind == "peak":
+            np.testing.assert_array_equal([ax.lines[0].get_xydata()], expected)
+        else:
+            collection = batches[palette[kind]]
+            np.testing.assert_array_equal(collection.get_segments(), expected)
+            assert collection.get_rasterized()
+    plt.close(fig)
+
+
+@pytest.mark.parametrize("scoped", [False, True])
+def test_network_labels_clear_markers_and_keep_isolated_rfus(scoped):
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    inputs = synthetic_inputs()
+    graph = scrfu.tl.prepare_regulatory_network(
+        scrfu.tl.regulatory_triangulation(**inputs),
+        rfu_labels=["mock_A", "mock_B", "mock_C", "mock_D"],
+    )
+    fig, ax = plt.subplots(figsize=(10, 5.6))
+    scrfu.pl.regulatory_network(graph, ax=ax, node_size=144, fontsize=9, scope_labels=scoped)
+    fig.canvas.draw()
+    assert len(ax.texts) == len(graph.display_nodes)
+    assert any(text.get_text().startswith("mock_D") for text in ax.texts)
+    centers = ax.transData.transform(graph.display_nodes[["x", "y"]])
+    radius = 6 * fig.dpi / 72
+    for text in ax.texts:
+        extent = text.get_window_extent().padded(radius)
+        assert not any(extent.contains(*point) for point in centers), text.get_text()
+    plt.close(fig)

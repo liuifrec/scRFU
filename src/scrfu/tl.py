@@ -51,6 +51,7 @@ from .multiscale import (
     multiscale_repertoire_change,
     permute_fixed_groups,
 )
+from .recurrence import ReceptorRecurrenceResult, receptor_group_recurrence
 from .regulatory import (
     RegulatoryEvidenceSchema,
     RegulatoryTriangulationResult,
@@ -78,6 +79,14 @@ from .scverse import (
     validate_scrfu_schema,
 )
 from .sequence import rfu_sequence_matrix
+from .state_comparison import RFUStateComparisonResult, rfu_state_comparison
+from .state_dynamics import (
+    RFUStateDynamicsBatch,
+    RFUStateDynamicsResult,
+    RFUStateDynamicsStream,
+    rfu_state_dynamics,
+    rfu_state_dynamics_batches,
+)
 from .state_support import RFUStateSupportResult, rfu_state_support
 from .summary import aggregate_rfu, rfu_metrics, rfu_summary
 from .tl_rfu_repo import RFUTableResult, call_rfu_repo, call_rfu_table
@@ -304,6 +313,8 @@ def call_rfu(
 
 
 __all__ = [
+    "ReceptorRecurrenceResult",
+    "receptor_group_recurrence",
     "EmbeddingPlotData",
     "LongitudinalPresenceResult",
     "MembershipResult",
@@ -350,6 +361,10 @@ __all__ = [
     "RFULongitudinalResult",
     "RFUOverlapResult",
     "RFUPseudobulkResult",
+    "RFUStateDynamicsBatch",
+    "RFUStateDynamicsResult",
+    "RFUStateDynamicsStream",
+    "RFUStateComparisonResult",
     "RFUStateSupportResult",
     "RFUTableResult",
     "ScverseRFUResult",
@@ -396,6 +411,9 @@ __all__ = [
     "rfu_phenotype_coupling",
     "rfu_pseudobulk",
     "rfu_sequence_matrix",
+    "rfu_state_dynamics",
+    "rfu_state_dynamics_batches",
+    "rfu_state_comparison",
     "rfu_state_support",
     "rfu_summary",
     "shuffle_input_order",

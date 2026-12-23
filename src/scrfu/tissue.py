@@ -66,7 +66,9 @@ def _require_qualified(data: pd.DataFrame) -> None:
         raise ValueError("Filter to qualified assignments first.")
     for key in ("rfu_pass_threshold", "pass_thr"):
         if key in data and (
-            not pd.api.types.is_bool_dtype(data[key]) or not data[key].fillna(False).all()
+            not pd.api.types.is_bool_dtype(data[key])
+            or data[key].isna().any()
+            or not data[key].astype(bool).all()
         ):
             raise ValueError(f"{key} must be true for all supplied assignments.")
 

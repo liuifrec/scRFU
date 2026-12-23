@@ -61,6 +61,22 @@ Apply the same cell selection and state definitions across groups. Run the
 analysis separately per visit or compartment if these define separate
 questions. Without that split the function pools all input cells per donor.
 
+## Validate observations before counting
+
+Support and [paired comparisons](state_comparison.md) check `chain` and
+`is_primary` when supplied. Use qualified primary TRB rows. A missing status
+column leaves selection to the caller. The routines check `threshold_pass`,
+`pass_thr`, `rfu_pass_threshold`, `assignment_status` and
+`reference_coverage_status` when present. Selecting `scrfu_rfu_label` also
+checks `scrfu_threshold_pass` and `scrfu_assignment_status`. A different
+`*_rfu_label` prefix selects its corresponding flags. Do not use Boolean
+values as IDs. Python can combine `True` with `1` in the same group.
+
+With AnnData, the observation reference must agree with any
+`uns["scrfu"]["reference_identity"]`. Keep the object intact for this check.
+Passing only a DataFrame drops access to `uns`. These checks verify consistency
+of the supplied identifiers and cannot authenticate a reference model.
+
 ## Read the two tables
 
 `summary` contains one row per observed RFU and state. `by_donor` includes

@@ -2,9 +2,28 @@
 
 ## 0.5.0.dev0 — unreleased
 
+- Demonstrate pooled and within-person CD8 state comparisons on synthetic
+  data. Check the example in both core-only distribution installs.
+- Align the development registry with five existing backend signatures.
+  The backend defaults and the historical 0.4 registry are unchanged.
+
 - Add experimental `tl.rfu_state_support` for single-cell state composition,
   with equal weighting of receptor identities or donors and a sensitivity
   analysis removing the most common receptor in each state.
+
+- Compare two RFU states with `tl.rfu_state_comparison` and
+  `pl.rfu_state_comparison`. Check shared donors, forced ties and changes to
+  observation metadata when reading a saved comparison.
+- Add experimental fixed-map receptor recurrence, longitudinal state and score
+  accounting, and whole-RFU output batches with globally validated inputs.
+  Support, comparison and dynamics now reject contradictory assignment or
+  reference metadata and ambiguous Boolean identifiers. Repeated categorical
+  V/J calls work in both dynamics modes.
+- Preserve the V-gene policy and query denominator when summarizing VDJdb
+  annotations. Reject inconsistent records and incomplete paired matches.
+- Add experimental B-cell isotype accounting with an independent visit registry
+  and externally supplied lineages.
+- Show three overlap units together in the synthetic regulatory plotting guide.
 
 - Batch RFU dynamics within donors and compartments. Group threshold scans by
   row position to prevent duplicated index labels from mixing samples. Compare

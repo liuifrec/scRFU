@@ -6,6 +6,13 @@ checkout with its environment active; the released v0.4.1 lacks the new V(D)J AP
 Unpublished local changes must be installed from their reviewed local source,
 not from an unpushed remote ref.
 
+## Within-person state comparisons
+
+Run `python examples/matched_rfu_states.py` with the installed development
+package. This [synthetic example](matched_rfu_states.py) needs only the core
+dependencies and writes no files. Compare the pooled leading share with
+the [joint donor and tissue calculation](../docs/state_comparison.md).
+
 ## Five-application gallery
 
 `application_gallery.ipynb` and `application_gallery.py` reuse the existing native,
@@ -318,3 +325,41 @@ positional guides, and reference/source-scoped network labels. Full tables and
 hashes distinguish unresolved identities and an unavailable GWAS source. See the
 [enumerated counts and interpretation](../docs/regulatory_local_evidence.md#additional-counting-unit-and-display-control-fixture).
 The original regulatory notebook, fixture and five applications are unchanged.
+
+## More synthetic workflows
+
+Install the local source with `python -m pip install '.[plotting]'`. Run the
+following from its root with fresh output directories.
+
+```bash
+python examples/single_cell_state_dynamics.py --outdir ../synthetic-state-dynamics
+python examples/alfu_isotype_changes.py --outdir ../synthetic-isotypes
+python examples/regulatory_figure_guide.py --outdir ../synthetic-qtl-views
+```
+
+- [Longitudinal states](../docs/state_dynamics.md) separate a change in the
+  score of shared identities from changes in observed membership. Keep the
+  visit registry even when no selected cells remain.
+- [B-cell isotype composition](../docs/alfu_isotype.md) retains unknown calls
+  and exported coverage. This example needs only the core installation and
+  uses invented B-cell lineages independently of the T-cell reference.
+- [Regulatory views](../docs/regulatory_figure_guide.md) compare exact
+  variant support with variant–RFU and RFU totals. Keep
+  `regulatory_counting_units.py` and `regulatory_local_files.py` alongside the
+  guide script when copying it elsewhere.
+
+## Paired RFU cell-state concentration (synthetic)
+
+From a reviewed local checkout containing the experimental comparison, install
+`.[plotting]` non-editably, then run:
+
+```bash
+python examples/paired_rfu_states.py --outdir /path/to/new-paired-state-review
+```
+
+The self-contained script also runs by absolute path or after copying it outside
+the checkout. It uses invented observations, writes and reloads an H5AD, and exports
+paired counts plus PDF/SVG/PNG. No real RFU assignment or expression analysis runs.
+See [counting units and comparison rules](../docs/state_comparison.md): contributing
+donors, donor-specific TCRβ identities, cells and RFUs have different denominators.
+Equal donor counts do not mean identical people or a within-donor comparison.

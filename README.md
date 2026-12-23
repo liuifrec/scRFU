@@ -10,6 +10,21 @@ in AnnData or MuData, or trace supplied RFU-QTL associations to molecular target
 [Five examples](docs/applications.md) · [API](docs/api/index.rst) ·
 [Citation](docs/versioning.md)
 
+### Try the single-cell workflow
+
+From this development checkout, in a fresh Python environment, run
+
+```bash
+python -m pip install .
+python examples/matched_rfu_states.py
+```
+
+The [synthetic example](examples/matched_rfu_states.py) compares naive and memory
+CD8 cells. It reports a state's share of all RFU cells, the fraction of that
+state carried by its largest donor-specific TCRβ identity, and which people
+contributed both states in the same tissue. The [guide](docs/state_comparison.md)
+explains the denominators. The example uses invented data and needs no RFU model.
+
 <p align="center">
   <a href="docs/longitudinal.md"><img src="docs/images/overview/repertoires.svg" width="402" alt="Schematic of a fixed reference grouping TCR beta chains into RFUs tracked across visits."></a>
   <a href="docs/regulatory_local_evidence.md"><img src="docs/images/overview/variants.svg" width="402" alt="Schematic of one exact variant linked to an RFU, a gene and an accessible peak by supplied QTL records."></a>
@@ -29,9 +44,19 @@ The same RFU number can mean different things in different references.
 ### Experimental analyses in this development checkout
 
 - [Measure single-cell support for an RFU state](docs/state_support.md) by counting cells, distinct receptor identities and contributing donors. Check whether a single repeated receptor drives the state fraction.
+- [Compare two cell states](docs/state_comparison.md) inside each RFU. Compare the
+  leading donor-specific TCRβ share across states and check how many RFUs have
+  the same contributing donors.
+- [Track receptor reobservation](docs/receptor_recurrence.md) under a fixed map
+  and [follow cell states across visits](docs/state_dynamics.md) with an explicit
+  observation design.
+- [Inspect VDJdb evidence](docs/antigen_evidence.md) under a declared V-call
+  policy or [compare three QTL counting units](docs/regulatory_figure_guide.md).
 - [Compare two saved assignments](docs/reference_coverage.md) by nearest RFU and threshold decision.
 - [Estimate paired changes](docs/trajectory.md) at matched visits and [compare tissues and phenotypes](docs/tissue.md) within donors.
 - [Audit B-cell profiles](docs/alfu.md) for recurrence, lineage replacement and coverage in held-out donors. These routines require externally supplied lineages. Shared profiles do not establish shared function.
+  [Compare observed isotype fractions](docs/alfu_isotype.md) with cell and
+  equal-lineage weights.
 
 ## Installation
 

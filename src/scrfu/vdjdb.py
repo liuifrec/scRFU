@@ -472,6 +472,12 @@ def annotate_vdjdb(
             keys.append("_paired_v_norm")
     queries = _add_match_query_ids(queries, match_mode=match_mode)
     unique = queries.drop_duplicates("match_query_id", keep="first").copy()
+    paired_v_used = match_mode == "paired_exact" and "_paired_v_norm" in queries
+    if match_mode == "paired_exact":
+        # Missing values must not become exact matches through pandas NA equality.
+        pair_keys = ["_paired_cdr3_norm"] + (["_paired_v_norm"] if paired_v_used else [])
+        unique = unique.loc[unique[pair_keys].notna().all(axis=1)].copy()
+        refs = refs.loc[refs[pair_keys].notna().all(axis=1)].copy()
     if match_mode in {"cdr3_v", "paired_exact"}:
         unique = unique.loc[unique["_v_norm"].notna()].copy()
     query_specific = {
@@ -587,9 +593,15 @@ def annotate_vdjdb(
     ]
     matched = matched.reindex(columns=sequence_evidence_columns)
     if not expand_rows:
-        return matched.sort_values(
+        result = matched.sort_values(
             ["unique_sequence_id", "match_query_id", "reference_row_id"], kind="stable"
         ).reset_index(drop=True)
+        result.attrs.update(
+            vdjdb_v_gene_mode=v_gene_mode,
+            vdjdb_match_mode=match_mode,
+            vdjdb_paired_v_gene_used=paired_v_used,
+        )
+        return result
     row_columns = [
         "match_query_id",
         "unique_sequence_id",
@@ -658,22 +670,120 @@ def annotate_vdjdb(
         "reference_release",
         "reference_sha256",
     ]
-    return evidence.reindex(columns=output).reset_index(drop=True)
+    result = evidence.reindex(columns=output).reset_index(drop=True)
+    result.attrs.update(
+        vdjdb_v_gene_mode=v_gene_mode,
+        vdjdb_match_mode=match_mode,
+        vdjdb_paired_v_gene_used=paired_v_used,
+    )
+    return result
 
 
-def summarize_vdjdb_evidence(queries: Any, evidence: pd.DataFrame) -> VDJdbEvidenceSummary:
-    """Summarize authoritative long evidence without selecting an ambiguous epitope."""
-    match_modes = (
-        evidence.get("match_mode", pd.Series(dtype="string")).dropna().astype(str).unique()
-    )
-    match_mode = match_modes[0] if len(match_modes) == 1 else "cdr3"
-    rows = _prepare_queries(
-        queries,
-        chain=None,
-        v_gene_mode="strip_allele",
-        consistency_fields=("_cdr3_norm", "_chain_norm"),
-    )
-    rows = _add_match_query_ids(rows, match_mode=match_mode)
+def _check_evidence_v_gene_mode(evidence: pd.DataFrame, v_gene_mode: str) -> None:
+    if v_gene_mode not in {"exact", "strip_allele"}:
+        raise ValueError("v_gene_mode must be 'exact' or 'strip_allele'.")
+    recorded = evidence.attrs.get("vdjdb_v_gene_mode")
+    if recorded is not None and recorded != v_gene_mode:
+        raise ValueError(
+            f"Evidence V-gene policy is {recorded!r}, but v_gene_mode={v_gene_mode!r}. "
+            "Pass the matching policy used by annotate_vdjdb()."
+        )
+
+
+def _summary_queries(data: Any, evidence: pd.DataFrame, *, v_gene_mode: str) -> pd.DataFrame:
+    modes = evidence.get("match_mode", pd.Series(dtype="string")).dropna().unique()
+    if len(modes) > 1:
+        raise ValueError("Summarize evidence from one matching mode at a time.")
+    recorded_mode = evidence.attrs.get("vdjdb_match_mode")
+    mode = modes[0] if len(modes) else recorded_mode or "cdr3"
+    if recorded_mode is not None and recorded_mode != mode:
+        raise ValueError("Recorded evidence matching mode conflicts with its rows.")
+    query = _prepare_queries(data, chain=None, v_gene_mode=v_gene_mode)
+    if mode == "paired_exact":
+        if "paired_cdr3aa" not in query:
+            raise ValueError("Paired evidence summaries require supplied paired_cdr3aa.")
+        query["_paired_cdr3_norm"] = query.paired_cdr3aa.map(normalize_vdjdb_cdr3)
+        recorded_v = evidence.attrs.get("vdjdb_paired_v_gene_used")
+        if recorded_v is not None and not isinstance(recorded_v, bool):
+            raise ValueError("Recorded paired-V matching policy must be boolean.")
+        normalized = {}
+        if not evidence.empty:
+            columns = [
+                "query_cdr3aa",
+                "matched_cdr3aa",
+                "query_v_call",
+                "matched_v_call",
+                "query_paired_cdr3aa",
+                "matched_paired_cdr3aa",
+                "query_paired_v_call",
+                "matched_paired_v_call",
+                "query_chain",
+                "match_query_id",
+            ]
+            missing = sorted(set(columns).difference(evidence))
+            if missing:
+                raise ValueError("Preserve complete paired evidence fields: " + ", ".join(missing))
+            for column in columns[:8]:
+                normalized[column] = evidence[column].map(
+                    normalize_vdjdb_cdr3
+                    if "cdr3" in column
+                    else lambda value: normalize_vdjdb_v_gene(value, mode=v_gene_mode)
+                )
+            observed_v = bool(
+                normalized["query_paired_v_call"].notna().any()
+                and normalized["matched_paired_v_call"].notna().any()
+            )
+            if recorded_v is not None and recorded_v != observed_v:
+                raise ValueError("Recorded paired-V policy conflicts with positive evidence.")
+            paired_v_used = observed_v if recorded_v is None else recorded_v
+            pairs = [
+                ("query_cdr3aa", "matched_cdr3aa"),
+                ("query_v_call", "matched_v_call"),
+                ("query_paired_cdr3aa", "matched_paired_cdr3aa"),
+            ] + ([("query_paired_v_call", "matched_paired_v_call")] if paired_v_used else [])
+            for left, right in pairs:
+                if (
+                    normalized[left].isna().any()
+                    or normalized[right].isna().any()
+                    or not normalized[left].eq(normalized[right]).all()
+                ):
+                    raise ValueError("Paired evidence contains missing or unequal matching fields.")
+            fields = [
+                evidence.query_chain.map(normalize_chain),
+                normalized["query_cdr3aa"],
+                normalized["query_v_call"],
+                normalized["query_paired_cdr3aa"],
+            ]
+            if paired_v_used:
+                fields.append(normalized["query_paired_v_call"])
+            expected = [
+                _stable_query_id("vdjdb_paired_exact", values)
+                for values in zip(*fields, strict=True)
+            ]
+            if evidence.match_query_id.tolist() != expected:
+                raise ValueError("Paired evidence identifiers disagree with the matching policy.")
+        else:
+            paired_v_used = bool(recorded_v)
+        if paired_v_used:
+            if "paired_v_call" not in query:
+                raise ValueError("This paired evidence requires supplied paired_v_call.")
+            query["_paired_v_norm"] = query.paired_v_call.map(
+                lambda value: normalize_vdjdb_v_gene(value, mode=v_gene_mode)
+            )
+    return _add_match_query_ids(query, match_mode=mode)
+
+
+def summarize_vdjdb_evidence(
+    queries: Any, evidence: pd.DataFrame, *, v_gene_mode: str = "strip_allele"
+) -> VDJdbEvidenceSummary:
+    """Summarize evidence using the same V-gene policy as annotation.
+
+    Known conflicting ``evidence.attrs["vdjdb_v_gene_mode"]`` is rejected.
+    Attributes need not survive serialization: pass the original policy explicitly
+    when reading saved evidence. The default retains terminal allele stripping.
+    """
+    _check_evidence_v_gene_mode(evidence, v_gene_mode)
+    rows = _summary_queries(queries, evidence, v_gene_mode=v_gene_mode)
     sequences = rows.drop_duplicates("unique_sequence_id", keep="first").copy()
     v_counts = rows.groupby("unique_sequence_id", observed=True)["_v_norm"].nunique(dropna=False)
     heterogeneous_v = sequences["unique_sequence_id"].map(v_counts).gt(1)
@@ -719,10 +829,14 @@ def summarize_vdjdb_evidence(queries: Any, evidence: pd.DataFrame) -> VDJdbEvide
     )
     sequence_summary["has_vdjdb_evidence"] = sequence_summary["has_vdjdb_evidence"].eq(True)
     sequence_summary["evidence_record_count"] = (
-        sequence_summary["evidence_record_count"].fillna(0).astype(int)
+        pd.to_numeric(sequence_summary["evidence_record_count"], errors="raise")
+        .fillna(0)
+        .astype(int)
     )
     sequence_summary["distinct_epitope_count"] = (
-        sequence_summary["distinct_epitope_count"].fillna(0).astype(int)
+        pd.to_numeric(sequence_summary["distinct_epitope_count"], errors="raise")
+        .fillna(0)
+        .astype(int)
     )
     sequence_summary["antigen_ambiguity"] = sequence_summary["antigen_ambiguity"].eq(True)
     sequence_summary["evidence_tiers"] = sequence_summary["evidence_tiers"].fillna("")
@@ -776,10 +890,10 @@ def summarize_vdjdb_evidence(queries: Any, evidence: pd.DataFrame) -> VDJdbEvide
     )
     row_summary["has_vdjdb_evidence"] = row_summary["has_vdjdb_evidence"].eq(True)
     row_summary["evidence_record_count"] = (
-        row_summary["evidence_record_count"].fillna(0).astype(int)
+        pd.to_numeric(row_summary["evidence_record_count"], errors="raise").fillna(0).astype(int)
     )
     row_summary["distinct_epitope_count"] = (
-        row_summary["distinct_epitope_count"].fillna(0).astype(int)
+        pd.to_numeric(row_summary["distinct_epitope_count"], errors="raise").fillna(0).astype(int)
     )
     row_summary["antigen_ambiguity"] = row_summary["antigen_ambiguity"].eq(True)
     row_summary["evidence_tiers"] = row_summary["evidence_tiers"].fillna("")
@@ -1460,8 +1574,14 @@ def summarize_antigen_context(
     phenotype_key: str | None = None,
     condition_key: str | None = None,
     antigen_key: str = "epitope",
+    v_gene_mode: str = "strip_allele",
 ) -> AntigenContextResult:
-    """Summarize external evidence across explicitly joined biological metadata."""
+    """Summarize metadata context under the annotation's explicit V-gene policy.
+
+    Supply the original ``v_gene_mode`` after loading serialized evidence, whose
+    DataFrame attributes may not survive. Known policy conflicts are rejected.
+    """
+    _check_evidence_v_gene_mode(evidence, v_gene_mode)
     rows = analysis_frame(rfu_results).copy()
     if cell_key not in rows:
         raise ValueError(f"RFU results are missing cell identifier {cell_key!r}.")
@@ -1492,14 +1612,7 @@ def summarize_antigen_context(
                 raise ValueError(
                     f"Conflicting {key!r} labels occur within at least one {sample_key!r}."
                 )
-    match_modes = (
-        evidence.get("match_mode", pd.Series(dtype="string")).dropna().astype(str).unique()
-    )
-    match_mode = match_modes[0] if len(match_modes) == 1 else "cdr3"
-    query = _add_match_query_ids(
-        _prepare_queries(rows, chain=None, v_gene_mode="strip_allele"),
-        match_mode=match_mode,
-    )
+    query = _summary_queries(rows, evidence, v_gene_mode=v_gene_mode)
     matches = evidence.drop_duplicates(["unique_sequence_id", "match_query_id", "reference_row_id"])
     evidence_rows = query.merge(
         matches,
@@ -1546,7 +1659,7 @@ def summarize_antigen_context(
             .rename("matched_cell_count")
             .reset_index()
         )
-        ambiguity = summarize_vdjdb_evidence(rows, evidence).row_summary[
+        ambiguity = summarize_vdjdb_evidence(rows, evidence, v_gene_mode=v_gene_mode).row_summary[
             ["input_row_id", "has_vdjdb_evidence", "antigen_ambiguity"]
         ]
         ambiguity = ambiguity.loc[ambiguity["has_vdjdb_evidence"]].copy()

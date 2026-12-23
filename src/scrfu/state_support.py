@@ -8,7 +8,8 @@ from typing import Any
 
 import pandas as pd
 
-from .tissue import _columns, _refs, _require_qualified
+from ._state_validation import _check_flags, _check_native_reference, _reject_boolean_ids
+from .tissue import _columns, _refs
 
 
 @dataclass(frozen=True)
@@ -48,18 +49,16 @@ def _counts(
         set(columns)
     ) != len(columns):
         raise ValueError(f"Supply distinct, existing columns for all roles: {columns!r}.")
-    _require_qualified(source)
-    if (
-        "reference_coverage_status" in source
-        and not source.reference_coverage_status.isin(["covered"]).all()
-    ):
-        raise ValueError("Filter to covered assignments first.")
+    _check_flags(source, rfu_col)
     cells = source[columns].reset_index(drop=True)
     cells.columns = names
     if cell_col is None:
         cells["cell_id"] = source.index
     _columns(cells, list(cells.columns))
+    for name in ["cell_id", "donor", "state", *receptors]:
+        _reject_boolean_ids(cells[name], name)
     _refs(cells, cells.reference_id.iloc[0] if reference_id is None else reference_id)
+    _check_native_reference(data, cells.reference_id.iloc[0])
     if not cells.cell_id.is_unique:
         raise ValueError(
             "Supply one qualified primary TRB per unique cell. Prefix reused barcodes."
