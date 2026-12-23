@@ -90,3 +90,93 @@ def test_empty_unknown_reverse_and_invalid_options_are_explicit():
             scrfu.tl.prepare_regulatory_overlap_plot(summary()), level="rfu"
         )
     plt.close("all")
+
+
+@pytest.mark.parametrize("view", ["exclusive", "marginal", "high_pip", "conditional"])
+def test_comparison_stacks_the_original_rows_without_inventing_categories(view):
+    source = summary()
+    before = source.counts.copy(deep=True)
+    prepared = scrfu.tl.prepare_regulatory_overlap_plot(source, level="all", view=view)
+    expected = pd.concat(
+        [
+            scrfu.tl.prepare_regulatory_overlap_plot(source, level=k, view=view).counts
+            for k in ("variant", "variant_rfu", "rfu")
+        ],
+        ignore_index=True,
+    )
+    pd.testing.assert_frame_equal(prepared.counts, expected)
+    assert prepared.provenance["denominator"] == {"variant": 3, "variant_rfu": 4, "rfu": 4}
+    assert prepared.counts.metric.eq("different_variants_only").sum() == int(view == "exclusive")
+    prepared.provenance["denominator"]["rfu"] = -1
+    assert source.provenance["denominators"]["rfu"] == 4
+    pd.testing.assert_frame_equal(source.counts, before)
+
+
+@pytest.mark.parametrize("normalize", [True, False])
+def test_comparison_uses_per_unit_denominators_and_shows_structural_gaps(normalize):
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import to_rgba
+
+    prepared = scrfu.tl.prepare_regulatory_overlap_plot(summary(), level="all")
+    before = prepared.counts.copy(deep=True)
+    fig, ax = plt.subplots(figsize=(8, 5), layout="constrained")
+    try:
+        assert (
+            scrfu.pl.regulatory_overlap(
+                prepared, ax=ax, normalize=normalize, palette={"same_variant_eqtl_caqtl": "purple"}
+            )
+            is ax
+        )
+        fig.canvas.draw()
+        assert [label.get_text() for label in ax.get_xticklabels()] == [
+            "Variants",
+            "Variant–RFU pairs",
+            "RFUs",
+        ]
+        assert [t.get_text() for t in ax.texts].count("N/A") == 2
+        assert len(ax.patches) == 13
+        assert "1 / 3" in [t.get_text() for t in ax.texts]
+        assert "2 / 4" in [t.get_text() for t in ax.texts]
+        bars = [bar for bar in ax.patches if bar.get_facecolor() == to_rgba("purple")]
+        # Compare each bar to its own full-length baseline.
+        ratios = [
+            bar.get_width() / np.ptp(ax.collections[i].get_segments()[0][:, 0])
+            for i, bar in enumerate(bars, start=6)
+        ]
+        np.testing.assert_allclose(ratios, [1 / 3 if normalize else 1 / 4, 2 / 4, 2 / 4])
+        assert "Exact ordered" in ax.get_xlabel() and "unsupplied: gwas" in ax.get_xlabel()
+        with pytest.raises(ValueError, match="conflict"):
+            scrfu.pl.regulatory_overlap(prepared, ax=ax, level="rfu")
+        pd.testing.assert_frame_equal(prepared.counts, before)
+    finally:
+        plt.close(fig)
+
+
+def test_comparison_distinguishes_undefined_unknown_unsupplied_and_zero():
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    empty = scrfu.tl.regulatory_overlap_summary(
+        scrfu.tl.regulatory_triangulation(pd.DataFrame(), eqtl=pd.DataFrame(), caqtl=pd.DataFrame())
+    )
+    source = scrfu.tl.regulatory_overlap_summary(
+        scrfu.tl.regulatory_triangulation(**synthetic_inputs())
+    )
+    for case, view, message, n, bars in (
+        (empty, "exclusive", "Undefined (0/0)", 13, 0),
+        (source, "conditional", "Unknown", 6, 0),
+        (source, "marginal", "Unsupplied", 3, 6),
+        (source, "exclusive", "0 / 4", 3, 13),
+    ):
+        ax = scrfu.pl.regulatory_overlap(case, level="all", view=view, normalize=True)
+        try:
+            ax.figure.canvas.draw()
+            assert [t.get_text() for t in ax.texts].count(message) == n
+            assert len(ax.patches) == bars
+            # Default size must contain the complete labels, including the audit.
+            renderer = ax.figure.canvas.get_renderer()
+            bounds = ax.get_tightbbox(renderer)
+            assert ax.figure.bbox.contains(*bounds.min) and ax.figure.bbox.contains(*bounds.max)
+        finally:
+            plt.close(ax.figure)

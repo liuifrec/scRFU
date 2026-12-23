@@ -25,8 +25,9 @@ entry changed in the UMAP update. The present composition update changes only
 six further plotting signatures in the unreleased 0.5 snapshot: `rfu_bar`,
 `rfu_heatmap`, `rfu_metric_heatmap`, `rfu_overlap_heatmap`,
 `rfu_phenotype_heatmap` and `regulatory_evidence_heatmap`. Historical 0.4
-snapshots and the five previously disclosed unrelated signature/default
-discrepancies are retained (`doctor_report` and four RFU wrapper-path defaults).
+snapshots remain intact. A separate registry correction records the existing
+`doctor_report` arguments and the `wrapper_r_path=None` default in
+`assign_rfu`, `call_rfu`, `call_rfu_repo` and `call_rfu_table` in 0.5.
 See [composition contracts](publication_figures.md): all additions are
 keyword-only, with existing parameter defaults retained. The intentional
 correctness change preserves unknown phenotype entries and standardized metric
@@ -513,5 +514,5 @@ display tables. Overlap views select Phase I summary counts with their original
 denominators and distinguish exclusive intersections from overlapping marginals.
 
 See [reference, coverage and plotting contracts](regulatory_local_evidence.md).
-The five previously disclosed unrelated snapshot discrepancies remain visible;
-these declarations do not regenerate historical expectations.
+The regulatory declarations and the 0.5 signature corrections preserve
+historical snapshots.

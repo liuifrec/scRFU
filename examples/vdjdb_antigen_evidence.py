@@ -132,10 +132,12 @@ def run_analysis(
         v_gene_mode=v_gene_mode,
         expand_rows=False,
     )
-    sequence_summaries = tl.summarize_vdjdb_evidence(sequences, evidence)
+    sequence_summaries = tl.summarize_vdjdb_evidence(sequences, evidence, v_gene_mode=v_gene_mode)
     row_summary = None
     if rows is not None:
-        row_summary = tl.summarize_vdjdb_evidence(rows, evidence).row_summary
+        row_summary = tl.summarize_vdjdb_evidence(
+            rows, evidence, v_gene_mode=v_gene_mode
+        ).row_summary
     analysis_input = rows if rows is not None else sequences
     coherence = tl.rfu_antigen_coherence(
         analysis_input,
@@ -182,6 +184,7 @@ def run_analysis(
             donor_key=donor_key,
             phenotype_key=phenotype_key,
             condition_key=condition_key,
+            v_gene_mode=v_gene_mode,
         )
 
     outdir.mkdir(parents=True, exist_ok=True)

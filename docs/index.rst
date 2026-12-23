@@ -107,11 +107,16 @@ All guides
    publication_figures
    saved_assignment_plots
    longitudinal
+   receptor_recurrence
    trajectory
    state_support
+   state_comparison
+   state_dynamics
+   alfu_isotype
    tissue
    alfu
    regulatory_triangulation
+   regulatory_figure_guide
    regulatory_local_evidence
 
 .. toctree::

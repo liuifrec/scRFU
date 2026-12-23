@@ -11,6 +11,12 @@ fields are tracked in the public API snapshot.
    scrfu.tl.ScverseRFUResult
    scrfu.tl.RFUPseudobulkResult
    scrfu.tl.RFUStateSupportResult
+   scrfu.tl.ReceptorRecurrenceResult
+   scrfu.tl.RFUStateComparisonResult
+   scrfu.tl.RFUStateDynamicsBatch
+   scrfu.tl.RFUStateDynamicsStream
+   scrfu.alfu_isotype.ALFUIsotypeChanges
+   scrfu.tl.RFUStateDynamicsResult
    scrfu.tl.RFUOverlapResult
    scrfu.tl.VDJdbReference
    scrfu.tl.VDJdbEvidenceSummary

@@ -3,7 +3,7 @@
 The published release is **v0.4.1**, with release source
 `955c9a2ef5f6b834d197546f94b44f09cba5472f`. Current development reports
 **0.5.0.dev0 (unreleased)** and includes the additive V(D)J plotting APIs from
-PR #5 and the merged reference/UMAP corrections from PRs #6–7. This review adds
+PR #5 and the merged reference/UMAP corrections from PRs #6–7. Development also includes
 bounded legacy-plot composition controls, a public-data reader notebook and
 saved-summary figure recipes; these are still unreleased development work.
 The [five applications](applications.md) organize these capabilities into one
@@ -14,6 +14,13 @@ The {download}`source README <../README.md>` provides separate release
 and development installation routes. The development version is not a final
 0.5.0 release; no package-registry endpoint, software DOI or hosted documentation
 service is implied.
+
+The experimental state workflows in this source tree measure [state support](state_support.md),
+[paired concentration](state_comparison.md), [receptor recurrence](receptor_recurrence.md)
+and [changes across visits](state_dynamics.md). Separate guides cover
+[VDJdb evidence](antigen_evidence.md), [B-cell isotype accounting](alfu_isotype.md)
+and [regulatory counting units](regulatory_figure_guide.md).
+Use the same source revision for the scripts and installed package.
 
 For a stable-release citation, use
 [v0.4.1/CITATION.cff](https://github.com/liuifrec/scRFU/blob/v0.4.1/CITATION.cff).

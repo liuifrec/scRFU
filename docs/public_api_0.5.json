@@ -222,7 +222,7 @@
       "name": "doctor_report",
       "namespace": "scrfu.doctor",
       "result_type": "dict[str, Any]",
-      "signature": "(*, verbose: 'bool' = False, output_dir: 'str | Path' = '.scrfu', environ: 'Mapping[str, str] | None' = None) -> 'dict[str, Any]'",
+      "signature": "(*, verbose: 'bool' = False, output_dir: 'str | Path' = '.scrfu', wrapper_r_path: 'str | Path | None' = None, rfu_dir: 'str | Path | None' = None, rscript_bin: 'str' = 'Rscript', environ: 'Mapping[str, str] | None' = None) -> 'dict[str, Any]'",
       "stability": "stable"
     },
     {
@@ -744,7 +744,7 @@
       "name": "assign_rfu",
       "namespace": "scrfu.tl",
       "result_type": "RFUTableResult | ScverseRFUResult | None",
-      "signature": "(data: 'Any', *, rfu_dir: 'PathLike | None' = None, mode: 'str' = 'standard', threshold: 'float' = 0.6, deduplicate: 'bool' = True, chunk_size: 'int | None' = None, max_workers: 'int' = 1, executor: 'str' = 'process', resume: 'bool' = True, force_recompute: 'bool' = False, wrapper_r_path: 'PathLike' = 'r/run_rfu_repo.R', rscript_bin: 'str' = 'Rscript', extra_r_args: 'Sequence[str] | None' = None, workdir: 'PathLike | None' = None, inplace: 'bool' = True, key_added: 'str' = 'scrfu', airr_mod: 'str' = 'airr', airr_key: 'str' = 'airr', chain_idx_key: 'str' = 'chain_indices', cell_summary: 'bool' = False, summary_policy: 'SummaryPolicy' = 'ambiguity_aware', summary_key_added: 'str | None' = None) -> 'RFUTableResult | ScverseRFUResult | None'",
+      "signature": "(data: 'Any', *, rfu_dir: 'PathLike | None' = None, mode: 'str' = 'standard', threshold: 'float' = 0.6, deduplicate: 'bool' = True, chunk_size: 'int | None' = None, max_workers: 'int' = 1, executor: 'str' = 'process', resume: 'bool' = True, force_recompute: 'bool' = False, wrapper_r_path: 'PathLike | None' = None, rscript_bin: 'str' = 'Rscript', extra_r_args: 'Sequence[str] | None' = None, workdir: 'PathLike | None' = None, inplace: 'bool' = True, key_added: 'str' = 'scrfu', airr_mod: 'str' = 'airr', airr_key: 'str' = 'airr', chain_idx_key: 'str' = 'chain_indices', cell_summary: 'bool' = False, summary_policy: 'SummaryPolicy' = 'ambiguity_aware', summary_key_added: 'str | None' = None) -> 'RFUTableResult | ScverseRFUResult | None'",
       "stability": "stable"
     },
     {
@@ -771,7 +771,7 @@
       "name": "call_rfu",
       "namespace": "scrfu.tl",
       "result_type": "pd.DataFrame",
-      "signature": "(adata: 'Any', *, backend: 'str' = 'rfu_repo', rfu_dir: 'PathLike | None' = None, mode: 'str' = 'standard', threshold: 'float' = 0.6, deduplicate: 'bool' = True, chunk_size: 'int | None' = None, max_workers: 'int' = 1, executor: 'str' = 'process', resume: 'bool' = True, force_recompute: 'bool' = False, chain: 'str' = 'TRB', airr_key: 'str' = 'airr', prefer_productive: 'bool' = True, wrapper_r_path: 'PathLike' = 'r/run_rfu_repo.R', rscript_bin: 'str' = 'Rscript', extra_r_args: 'Sequence[str] | None' = None, workdir: 'PathLike | None' = None, out_key: 'str' = 'rfu') -> 'pd.DataFrame'",
+      "signature": "(adata: 'Any', *, backend: 'str' = 'rfu_repo', rfu_dir: 'PathLike | None' = None, mode: 'str' = 'standard', threshold: 'float' = 0.6, deduplicate: 'bool' = True, chunk_size: 'int | None' = None, max_workers: 'int' = 1, executor: 'str' = 'process', resume: 'bool' = True, force_recompute: 'bool' = False, chain: 'str' = 'TRB', airr_key: 'str' = 'airr', prefer_productive: 'bool' = True, wrapper_r_path: 'PathLike | None' = None, rscript_bin: 'str' = 'Rscript', extra_r_args: 'Sequence[str] | None' = None, workdir: 'PathLike | None' = None, out_key: 'str' = 'rfu') -> 'pd.DataFrame'",
       "stability": "stable"
     },
     {
@@ -780,7 +780,7 @@
       "name": "call_rfu_repo",
       "namespace": "scrfu.tl",
       "result_type": "pd.DataFrame",
-      "signature": "(adata: 'Any', *, rfu_dir: 'PathLike | None' = None, mode: 'str' = 'standard', threshold: 'float' = 0.6, deduplicate: 'bool' = True, chunk_size: 'int | None' = None, max_workers: 'int' = 1, executor: 'str' = 'process', resume: 'bool' = True, force_recompute: 'bool' = False, chain: 'str' = 'TRB', airr_key: 'str' = 'airr', prefer_productive: 'bool' = True, wrapper_r_path: 'PathLike' = 'r/run_rfu_repo.R', rscript_bin: 'str' = 'Rscript', extra_r_args: 'Sequence[str] | None' = None, workdir: 'PathLike | None' = None, out_key: 'str' = 'rfu') -> 'pd.DataFrame'",
+      "signature": "(adata: 'Any', *, rfu_dir: 'PathLike | None' = None, mode: 'str' = 'standard', threshold: 'float' = 0.6, deduplicate: 'bool' = True, chunk_size: 'int | None' = None, max_workers: 'int' = 1, executor: 'str' = 'process', resume: 'bool' = True, force_recompute: 'bool' = False, chain: 'str' = 'TRB', airr_key: 'str' = 'airr', prefer_productive: 'bool' = True, wrapper_r_path: 'PathLike | None' = None, rscript_bin: 'str' = 'Rscript', extra_r_args: 'Sequence[str] | None' = None, workdir: 'PathLike | None' = None, out_key: 'str' = 'rfu') -> 'pd.DataFrame'",
       "stability": "stable"
     },
     {
@@ -789,7 +789,7 @@
       "name": "call_rfu_table",
       "namespace": "scrfu.tl",
       "result_type": "RFUTableResult",
-      "signature": "(receptors: 'pd.DataFrame', *, rfu_dir: 'PathLike | None' = None, chain: 'str' = 'TRB', mode: 'str' = 'standard', threshold: 'float' = 0.6, deduplicate: 'bool' = True, chunk_size: 'int | None' = None, max_workers: 'int' = 1, executor: 'str' = 'process', resume: 'bool' = True, force_recompute: 'bool' = False, workdir: 'PathLike | None' = None, wrapper_r_path: 'PathLike' = 'r/run_rfu_repo.R', rscript_bin: 'str' = 'Rscript', extra_r_args: 'Sequence[str] | None' = None) -> 'RFUTableResult'",
+      "signature": "(receptors: 'pd.DataFrame', *, rfu_dir: 'PathLike | None' = None, chain: 'str' = 'TRB', mode: 'str' = 'standard', threshold: 'float' = 0.6, deduplicate: 'bool' = True, chunk_size: 'int | None' = None, max_workers: 'int' = 1, executor: 'str' = 'process', resume: 'bool' = True, force_recompute: 'bool' = False, workdir: 'PathLike | None' = None, wrapper_r_path: 'PathLike | None' = None, rscript_bin: 'str' = 'Rscript', extra_r_args: 'Sequence[str] | None' = None) -> 'RFUTableResult'",
       "stability": "stable"
     },
     {
@@ -1131,7 +1131,7 @@
       "name": "summarize_antigen_context",
       "namespace": "scrfu.tl",
       "result_type": "AntigenContextResult",
-      "signature": "(rfu_results: 'Any', evidence: 'pd.DataFrame', *, metadata: 'pd.DataFrame | None' = None, cell_key: 'str' = 'cell_id', sample_key: 'str | None' = None, donor_key: 'str | None' = None, phenotype_key: 'str | None' = None, condition_key: 'str | None' = None, antigen_key: 'str' = 'epitope') -> 'AntigenContextResult'",
+      "signature": "(rfu_results: 'Any', evidence: 'pd.DataFrame', *, metadata: 'pd.DataFrame | None' = None, cell_key: 'str' = 'cell_id', sample_key: 'str | None' = None, donor_key: 'str | None' = None, phenotype_key: 'str | None' = None, condition_key: 'str | None' = None, antigen_key: 'str' = 'epitope', v_gene_mode: 'str' = 'strip_allele') -> 'AntigenContextResult'",
       "stability": "stable"
     },
     {
@@ -1149,7 +1149,7 @@
       "name": "summarize_vdjdb_evidence",
       "namespace": "scrfu.tl",
       "result_type": "VDJdbEvidenceSummary",
-      "signature": "(queries: 'Any', evidence: 'pd.DataFrame') -> 'VDJdbEvidenceSummary'",
+      "signature": "(queries: 'Any', evidence: 'pd.DataFrame', *, v_gene_mode: 'str' = 'strip_allele') -> 'VDJdbEvidenceSummary'",
       "stability": "stable"
     },
     {
@@ -1693,6 +1693,24 @@
       "stability": "experimental"
     },
     {
+      "namespace": "scrfu.tl",
+      "name": "ReceptorRecurrenceResult",
+      "signature": "(summary: 'dict[str, Any]', groups: 'pd.DataFrame', audit: 'dict[str, Any]') -> None",
+      "stability": "experimental",
+      "result_type": "ReceptorRecurrenceResult",
+      "module": "scrfu.recurrence",
+      "has_docstring": true
+    },
+    {
+      "namespace": "scrfu.tl",
+      "name": "receptor_group_recurrence",
+      "signature": "(before: 'pd.Series', after: 'pd.Series', grouping: 'pd.Series', *, counting_unit: 'str', identity_definition: 'str', reference_identity: 'str', detection_threshold: 'int' = 1, unmapped: \"Literal['error', 'condition']\" = 'error') -> 'ReceptorRecurrenceResult'",
+      "stability": "experimental",
+      "result_type": "ReceptorRecurrenceResult",
+      "module": "scrfu.recurrence",
+      "has_docstring": true
+    },
+    {
       "has_docstring": true,
       "module": "scrfu.state_support",
       "name": "RFUStateSupportResult",
@@ -1708,6 +1726,96 @@
       "namespace": "scrfu.tl",
       "result_type": "RFUStateSupportResult",
       "signature": "(data: 'Any', *, donor_col: 'str' = 'donor', cell_col: 'str | None' = 'cell_id', state_col: 'str' = 'state', rfu_col: 'str' = 'rfu', identity_cols: 'Sequence[str]' = ('cdr3_nt', 'TRBV', 'TRBJ'), reference_col: 'str' = 'reference_id', reference_id: 'str | None' = None, max_rows: 'int' = 5000000) -> 'RFUStateSupportResult'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.state_dynamics",
+      "name": "rfu_state_dynamics",
+      "namespace": "scrfu.tl",
+      "result_type": "RFUStateDynamicsResult",
+      "signature": "(data: 'Any', *, visit_order: 'Sequence', donor_col: 'str' = 'donor', tissue_col: 'str' = 'tissue', visit_col: 'str' = 'visit', cell_col: 'str | None' = 'cell_id', library_col: 'str | None' = None, rfu_col: 'str' = 'rfu', identity_cols: 'Sequence[str]' = ('TRBV', 'TRBJ', 'cdr3_nt'), state_col: 'str | None' = 'state', score_cols: 'Sequence[str]' = (), reference_col: 'str' = 'reference_id', reference_id: 'str | None' = None, sample_metadata: 'pd.DataFrame | None' = None, chain_col: 'str | None' = 'chain', qualification_col: 'str | None' = None, max_rows: 'int' = 5000000) -> 'RFUStateDynamicsResult'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.state_dynamics",
+      "name": "RFUStateDynamicsResult",
+      "namespace": "scrfu.tl",
+      "result_type": "None",
+      "signature": "(profiles: 'pd.DataFrame', intervals: 'pd.DataFrame', members: 'pd.DataFrame', states: 'pd.DataFrame', scores: 'pd.DataFrame', support: 'pd.DataFrame', audit: 'dict[str, Any]') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.alfu_isotype",
+      "name": "ALFUIsotypeChanges",
+      "namespace": "scrfu.alfu_isotype",
+      "result_type": "None",
+      "signature": "(coverage: 'pd.DataFrame', composition: 'pd.DataFrame', changes: 'pd.DataFrame', audit: 'dict[str, Any]') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.alfu_isotype",
+      "name": "summarize_alfu_isotype_changes",
+      "namespace": "scrfu.alfu_isotype",
+      "result_type": "ALFUIsotypeChanges",
+      "signature": "(cells: 'pd.DataFrame', visits: 'pd.DataFrame', reference: 'ALFUReference', *, max_rows: 'int' = 5000000) -> 'ALFUIsotypeChanges'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.state_dynamics",
+      "name": "rfu_state_dynamics_batches",
+      "namespace": "scrfu.tl",
+      "result_type": "RFUStateDynamicsStream",
+      "signature": "(data: 'Any', *, visit_order: 'Sequence', donor_col: 'str' = 'donor', tissue_col: 'str' = 'tissue', visit_col: 'str' = 'visit', cell_col: 'str | None' = 'cell_id', library_col: 'str | None' = None, rfu_col: 'str' = 'rfu', identity_cols: 'Sequence[str]' = ('TRBV', 'TRBJ', 'cdr3_nt'), state_col: 'str | None' = 'state', score_cols: 'Sequence[str]' = (), reference_col: 'str' = 'reference_id', reference_id: 'str | None' = None, sample_metadata: 'pd.DataFrame | None' = None, chain_col: 'str | None' = 'chain', qualification_col: 'str | None' = None, batch_size: 'int' = 32, max_rows: 'int' = 5000000) -> 'RFUStateDynamicsStream'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.state_dynamics",
+      "name": "RFUStateDynamicsBatch",
+      "namespace": "scrfu.tl",
+      "result_type": "None",
+      "signature": "(rfus: 'tuple[str, ...]', intervals: 'pd.DataFrame', members: 'pd.DataFrame', states: 'pd.DataFrame', scores: 'pd.DataFrame', support: 'pd.DataFrame') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.state_dynamics",
+      "name": "RFUStateDynamicsStream",
+      "namespace": "scrfu.tl",
+      "result_type": "None",
+      "signature": "(profiles: 'pd.DataFrame', audit: 'dict[str, Any]', batches: 'Iterator[RFUStateDynamicsBatch]') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.state_comparison",
+      "name": "RFUStateComparisonResult",
+      "namespace": "scrfu.tl",
+      "result_type": "None",
+      "signature": "(pairs: 'pd.DataFrame', counts: 'pd.DataFrame', params: 'dict[str, Any]') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.state_comparison",
+      "name": "rfu_state_comparison",
+      "namespace": "scrfu.tl",
+      "result_type": "RFUStateComparisonResult",
+      "signature": "(adata: 'Any', *, states: 'Sequence[str]', state_col: 'str' = 'state', donor_col: 'str' = 'donor', rfu_col: 'str' = 'rfu', cell_col: 'str | None' = None, identity_cols: 'Sequence[str]' = ('cdr3_nt', 'TRBV', 'TRBJ'), reference_col: 'str' = 'reference_id', reference_id: 'str | None' = None, min_donors: 'int' = 3, min_shared_donors: 'int' = 0, max_rows: 'int' = 5000000, key_added: 'str' = 'scrfu_state_comparison', inplace: 'bool' = True, overwrite: 'bool' = False) -> 'RFUStateComparisonResult | None'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.pl",
+      "name": "rfu_state_comparison",
+      "namespace": "scrfu.pl",
+      "result_type": "Axes",
+      "signature": "(adata: 'Any', *, key: 'str' = 'scrfu_state_comparison', match: 'str' = 'eligible', metric: 'str' = 'top_share', labels: 'tuple[str, str] | None' = None, ax: 'Axes | None' = None, show: 'bool' = False) -> 'Axes'",
       "stability": "experimental"
     }
   ],

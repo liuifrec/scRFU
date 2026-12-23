@@ -1,5 +1,9 @@
 # Selective local evidence and regulatory figures
 
+Start with [Do both QTL layers match the same variant?](regulatory_figure_guide.md)
+to explore one invented dataset through a network, a counting-unit comparison
+and aligned locus tracks.
+
 These are **experimental 0.5.0.dev0 development APIs**, not features of the
 published v0.4.1 release. Install the reviewed checkout containing this code
 non-editably before running its source examples:
@@ -194,7 +198,10 @@ counts zero records without drawing them. State the policy in the figure legend.
 
 `pl.regulatory_locus` draws one track and returns the supplied Axes; automatic
 selection requires exactly one populated track. Every panel shares the prepared
-x limits. Legend/highlight controls, colors and point rasterization are optional.
+x limits. Default ticks use whole bases and account for the width of genomic
+coordinates at plot creation. Set the panel size first. With `sharex=True`,
+only axes with visible x tick labels receive a default x caption. Custom ticks
+and labels take precedence. Legend/highlight controls, colors and point rasterization are optional.
 No automatic saving, showing, global Matplotlib settings, LD, recombination map,
 credible-set inference or statistical test occurs.
 
@@ -225,7 +232,18 @@ display.counts.to_csv("plotted-counts.tsv", sep="\t", index=False)
 ```
 
 `pl.regulatory_overlap` also accepts a `RegulatoryOverlapSummary` directly.
-`level` is `variant`, `variant_rfu`, or `rfu`. The default `exclusive` view is a
+Choose `level="variant"`, `"variant_rfu"`, `"rfu"` or `"all"`. The last option
+aligns the three units on one Axes. Call
+`scrfu.pl.regulatory_overlap(overlap, level="all", normalize=True)` for
+fractions, or omit `normalize` for counts on a shared scale up to the largest
+denominator. Labels retain both the numerator and the full denominator.
+In the prepared comparison, `counts` stacks the original unit tables and
+`provenance["denominator"]` maps each level to its denominator.
+N/A identifies an inapplicable category with no corresponding table row.
+Unsupplied layers, unknown conditional status and undefined fractions at
+zero denominator have distinct labels and no bars.
+
+The default `exclusive` view is a
 partition: eQTL only, caQTL only, both at the same variant, and neither observed.
 At RFU level an additional category identifies both layers **only at different
 variants**. An RFU with some same-variant support belongs to the same-variant
@@ -275,6 +293,10 @@ RFU/key filters and the first eight lexicographic build/ordered keys affect only
 display. `max_nodes` raises rather than dropping a selected variant's edges.
 All selection settings, full/display counts and triangulation audit are retained.
 The deterministic layout uses Matplotlib only, without a graph dependency.
+Repeated links to the same target type share a Matplotlib line collection.
+Use `len(network.display_edges)` to count displayed association records,
+including records with coincident endpoints. Labels use offsets in points
+to clear node markers. Allow more space for long labels or filter the display.
 
 The terms reference-qualified and source-qualified refer to **identifier
 namespaces**, not statistical significance, a qualification threshold or validated

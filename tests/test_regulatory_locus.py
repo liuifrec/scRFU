@@ -398,3 +398,69 @@ def test_locus_invalid_display_controls_fail_without_mutating_input(kwargs):
     with pytest.raises(ValueError, match="ylim|variant_guides"):
         scrfu.pl.regulatory_locus(result, track=track, **kwargs)
     pd.testing.assert_frame_equal(result.points, before)
+
+
+@pytest.mark.parametrize(("start", "end"), [(10, 10), (10, 11), (19, 21)])
+def test_locus_short_intervals_label_whole_bases_once(start, end):
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    result = prepare(start=start, end=end)
+    fig, ax = plt.subplots()
+    try:
+        scrfu.pl.regulatory_locus(result, track=result.tracks.track_id.iloc[0], ax=ax)
+        limits = (start, end) if start != end else (start - 0.5, end + 0.5)
+        assert ax.get_xlim() == limits
+        ticks = [
+            (label.get_position()[0], label.get_text())
+            for label in ax.get_xticklabels()
+            if limits[0] <= label.get_position()[0] <= limits[1]
+        ]
+        assert ticks == [(i, str(i)) for i in range(start, end + 1)]
+    finally:
+        plt.close(fig)
+
+
+@pytest.mark.parametrize("end", [123_456_014, 123_456_101])
+def test_locus_long_coordinates_fit_a_narrow_shared_axis(end):
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    start = 123_456_001
+    result = prepare(start=start, end=end)
+    fig, axes = plt.subplots(2, 1, sharex=True, figsize=(4, 4), layout="constrained")
+    try:
+        for ax, track in zip(axes, result.tracks.track_id[:2], strict=True):
+            scrfu.pl.regulatory_locus(result, track=track, ax=ax)
+        fig.canvas.draw()
+        assert not axes[0].get_xlabel()
+        assert axes[1].get_xlabel() == "GRCh38 chromosome 1 position (bp)"
+        labels = [
+            label for label in axes[1].get_xticklabels() if start <= label.get_position()[0] <= end
+        ]
+        assert len(labels) >= 2
+        for label in labels:
+            assert label.get_text() == f"{label.get_position()[0]:,.0f}"
+        boxes = [label.get_window_extent() for label in labels]
+        assert all(left.x1 < right.x0 for left, right in zip(boxes[:-1], boxes[1:], strict=True))
+    finally:
+        plt.close(fig)
+
+
+def test_locus_keeps_custom_ticks_and_describes_exact_matches_and_floors():
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    result = prepare()
+    fig, ax = plt.subplots()
+    try:
+        ax.set_xticks([10, 20], ["first", "second"])
+        scrfu.pl.regulatory_locus(result, track=result.tracks.track_id.iloc[0], ax=ax)
+        assert ax.get_xticks().tolist() == [10, 20]
+        assert [label.get_text() for label in ax.get_xticklabels()] == ["first", "second"]
+        assert ax.get_legend_handles_labels()[1] == [
+            "Exact RFU–external match",
+            "Exact RFU–external match (zero p at display floor)",
+        ]
+    finally:
+        plt.close(fig)

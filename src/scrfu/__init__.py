@@ -1,6 +1,7 @@
 from . import (
     adapters,
     alfu,
+    alfu_isotype,
     alfu_recurrence,
     alfu_transfer,
     bcr,
@@ -19,6 +20,7 @@ __all__ = [
     "__version__",
     "adapters",
     "alfu",
+    "alfu_isotype",
     "alfu_recurrence",
     "alfu_transfer",
     "bcr",

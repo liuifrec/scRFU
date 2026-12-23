@@ -65,6 +65,36 @@ def main():
                 assert "plotting" in str(exc)
             else:
                 raise AssertionError("UMAP drawing requires the optional plotting extra")
+        state_cells = pd.DataFrame(
+            {
+                "state": ["first", "second"],
+                "donor": ["invented_donor", "invented_donor"],
+                "rfu": ["RFU1", "RFU1"],
+                "cdr3_nt": ["invented_sequence", "invented_sequence"],
+                "TRBV": ["V", "V"],
+                "TRBJ": ["J", "J"],
+                "reference_id": ["synthetic", "synthetic"],
+            }
+        )
+        compared = scrfu.tl.rfu_state_comparison(
+            state_cells, states=("first", "second"), min_donors=1, inplace=False
+        )
+        assert compared.pairs.total_cells.tolist() == [2]
+        assert compared.pairs.total_identities.tolist() == [1]
+        assert compared.pairs.same_donor_set.tolist() == [True]
+        stream = scrfu.tl.rfu_state_dynamics_batches(
+            state_cells.assign(cell_id=["a", "b"], tissue="toy", visit=["v1", "v2"], chain="TRB"),
+            visit_order=["v1", "v2"],
+            batch_size=1,
+        )
+        assert next(stream.batches).intervals.shared_identities.item() == 1
+        assert "matplotlib" not in sys.modules
+        try:
+            scrfu.pl.rfu_state_comparison(compared)
+        except ImportError as exc:
+            assert "plotting" in str(exc)
+        else:
+            raise AssertionError("Paired state drawing requires the optional plotting extra")
         longitudinal = pd.concat([simple, simple.assign(cell_id="another_invented_cell")])
         longitudinal["sample"] = ["before", "after"]
         longitudinal["reference_identity"] = ["reference_A", "reference_B"]

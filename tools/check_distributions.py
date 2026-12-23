@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 import shutil
@@ -85,6 +86,15 @@ def main():
                 check=True,
             )
             subprocess.run([str(python), "-m", "pip", "check"], check=True, env=env)
+            shutil.copy2(root / "examples/alfu_isotype_changes.py", outside)
+            subprocess.run(
+                [str(python), "alfu_isotype_changes.py", "--outdir", "synthetic-isotypes"],
+                cwd=outside,
+                env=env,
+                check=True,
+            )
+            shutil.copy2(root / "examples/matched_rfu_states.py", outside)
+            subprocess.run([str(python), "matched_rfu_states.py"], cwd=outside, env=env, check=True)
             # Upgrade only the optional plotting extra after proving core isolation.
             subprocess.run(
                 [str(python), "-m", "pip", "install", f"scrfu[plotting] @ {artifact.as_uri()}"],
@@ -121,6 +131,21 @@ def main():
                 env=env,
                 check=True,
             )
+            shutil.copy2(root / "examples/paired_rfu_states.py", outside / "paired_rfu_states.py")
+            subprocess.run(
+                [str(python), "paired_rfu_states.py", "--outdir", "paired-state-review"],
+                cwd=outside,
+                env=env,
+                check=True,
+            )
+            # The synthetic comparison is exported from the reloaded H5AD.
+            with (outside / "paired-state-review/counts.tsv").open(newline="") as table:
+                counts = {row["match"]: row for row in csv.DictReader(table, delimiter="\t")}
+            assert int(counts["eligible"]["n_rfus"]) == 5
+            assert int(counts["equal_donor_counts"]["n_rfus"]) == 5
+            same = counts["same_donor_set"]
+            assert int(same["n_rfus"]) == 3
+            assert int(same["forced_tie_one_cell_per_donor"]) == 1
             shutil.copy2(root / "examples/umap_composition.py", outside / "umap_composition.py")
             subprocess.run(
                 [str(python), "umap_composition.py", "--outdir", "umap-review"],
@@ -189,7 +214,7 @@ def main():
             )
             subprocess.run([str(python), "-m", "pip", "check"], check=True, env=env)
             print(
-                f"PASS: {artifact.name}: core-only then plotting-extra gallery, saved-assignment, UMAP synthetic publication-panel and local-regulatory/counting-unit examples outside checkout; optional Parquet lookup",
+                f"PASS: {artifact.name}: core-only then plotting-extra gallery, saved-assignment, UMAP, paired-state, synthetic publication-panel and local-regulatory/counting-unit examples outside checkout; optional Parquet lookup",
                 flush=True,
             )
 

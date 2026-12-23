@@ -64,14 +64,29 @@ entities. R, upstream implementation and model files are acquired externally;
 scRFU's own code and synthetic fixtures retain MIT terms. These restrictions
 must remain explicit in release/install documentation.
 
+## Single-cell and longitudinal release checks
+
+- Run the [matched-state example](state_comparison.md) with core-only wheel
+  and source installations. Check joint coverage, unavailable comparisons,
+  forced ties and the effect of equal weighting per person.
+- Test the paired plot and AnnData round trip with the optional dependencies.
+  Recompute results saved before the typed-v2 cache schema. Confirm stale
+  identifiers, assignment flags and reference metadata are rejected.
+- Confirm dense and batched state results agree on the synthetic design.
+  Verify fixed-map recurrence, exact-V and paired evidence denominators
+  and the supplied-lineage ALFU example.
+- Check the development API registry against installed signatures and
+  preserve the 0.4 history. Report dependency, OS and external R coverage
+  separately. Inspect the built distributions and rendered examples before
+  publishing them.
+
 ## Author release checklist
 
 - Review the software-only PR, its exact head, current CI matrix and artifact
   scope; approve merging separately. Keep private manuscript ancestry/assets out.
-- Confirm the additive API and missing-value behavior notes. Preserve historical
-  0.4 snapshots; disclose the five pre-existing snapshot discrepancies (existing
-  `doctor_report` arguments and four wrapper-path defaults) pending separate
-  maintenance. Do not silently regenerate historical expectations.
+- Confirm the additive API and missing-value behavior notes. Keep the 0.4
+  snapshots intact. Verify the corrected 0.5 entries for `doctor_report` and
+  the four RFU wrapper-path defaults against the installed signatures.
 - Confirm publication-specific availability/citations against the actual release
   at manuscript submission; cite both scRFU and the original RFU method. Record
   exact commits for development and original historical scientific versions.
