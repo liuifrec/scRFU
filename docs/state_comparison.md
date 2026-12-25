@@ -113,6 +113,12 @@ Start with an in-memory AnnData object containing one qualified primary
 TRB record per unique observation. Supply donor, state, RFU, reference ID,
 CDR3 nucleotide, TRBV and TRBJ fields in `obs`. Include **all states** in
 each RFU so that receptor, donor and cell fractions keep their denominators.
+The comparison validates every row and expands only the two requested labels.
+The `max_rows` safeguard still counts the full state grid, including every
+observed state for each RFU and each contributing donor–RFU pair.
+To measure this computation with invented observations, run
+`python benchmarks/state_comparison.py --states 100` in the source checkout
+with the package installed. Repeat with `--states 2` to test a two-label input.
 
 ```python
 import scrfu

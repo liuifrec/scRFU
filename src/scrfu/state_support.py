@@ -77,9 +77,10 @@ def _counts(
     return members
 
 
-def _composition(members: pd.DataFrame, keys: list[str], states: pd.DataFrame) -> pd.DataFrame:
-    # Sparse counts are sufficient until the last step, when zero states are filled.
-    units = members.drop_duplicates(["rfu", "donor", "receptor"])
+def _composition(
+    units: pd.DataFrame, members: pd.DataFrame, keys: list[str], states: pd.DataFrame
+) -> pd.DataFrame:
+    # Identity totals always include cells from the entire observation table.
     totals = units.groupby(keys, observed=True).agg(
         total_cells=("size", "sum"), total_identities=("size", "size")
     )
@@ -140,6 +141,33 @@ def rfu_state_support(
     contributing donor. max_rows limits the combined output size before
     expanding zero states. Unobserved donor-RFU pairs are never imputed.
     """
+    return _state_support(
+        data,
+        donor_col=donor_col,
+        cell_col=cell_col,
+        state_col=state_col,
+        rfu_col=rfu_col,
+        identity_cols=identity_cols,
+        reference_col=reference_col,
+        reference_id=reference_id,
+        max_rows=max_rows,
+        selected_states=None,
+    )
+
+
+def _state_support(
+    data: Any,
+    *,
+    donor_col: str,
+    cell_col: str | None,
+    state_col: str,
+    rfu_col: str,
+    identity_cols: Sequence[str],
+    reference_col: str,
+    reference_id: str | None,
+    max_rows: int,
+    selected_states: Sequence[str] | None,
+) -> RFUStateSupportResult:
     if isinstance(max_rows, bool) or not isinstance(max_rows, int) or max_rows < 1:
         raise ValueError("max_rows must be a positive integer.")
     members = _counts(
@@ -152,8 +180,18 @@ def rfu_state_support(
         raise ValueError(
             f"Expected {rows} rows, exceeding max_rows={max_rows}. Check state labels."
         )
-    detail = _composition(members, ["rfu", "donor"], states)
-    pooled = _composition(members, ["rfu"], states)
+    # Apply the original row guard before limiting the comparison grid. Preserve
+    # every donor and the full size of identities that span multiple states.
+    units = members.drop_duplicates(["rfu", "donor", "receptor"])
+    if selected_states is not None:
+        for label in selected_states:
+            if not states.state.eq(label).any():
+                raise ValueError(f"No observations for state {label!r}. Check the exact spelling.")
+        if len(states) > len(selected_states):
+            states = states.loc[states.state.isin(selected_states)]
+            members = members.loc[members.state.isin(selected_states)]
+    detail = _composition(units, members, ["rfu", "donor"], states)
+    pooled = _composition(units, members, ["rfu"], states)
     donors = (
         detail.assign(present=detail.state_cells.gt(0))
         .groupby(["rfu", "state"], observed=True)

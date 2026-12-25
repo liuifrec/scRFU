@@ -13,7 +13,7 @@ import pandas as pd
 
 from ._state_validation import _assignment_flags, _check_native_reference
 from ._version import __version__
-from .state_support import rfu_state_support
+from .state_support import _state_support
 
 _KIND = "scrfu.rfu_state_comparison.v1"
 _DIGEST_SCHEMA = "typed-v2"
@@ -62,8 +62,6 @@ def _pair_table(summary, states, minimum, shared=None, min_shared=0):
     pairs = summary.drop_duplicates("rfu").set_index("rfu")[totals].sort_index()
     for prefix, state in zip(("first", "second"), states, strict=True):
         arm = summary.loc[summary.state.eq(state)].set_index("rfu").drop(columns=[*totals, "state"])
-        if arm.empty:
-            raise ValueError(f"No observations for state {state!r}. Check the exact spelling.")
         arm["top_share"] = arm.top_identity_cells / arm.state_cells.where(arm.state_cells > 0)
         arm["supported"] = arm.state_donors.ge(minimum)
         pairs = pairs.join(arm.add_prefix(prefix + "_"), validate="1:1")
@@ -199,8 +197,9 @@ def rfu_state_comparison(
                     "Existing uns key. Choose a new key or overwrite a comparison explicitly."
                 )
     flags = _assignment_flags(obs, rfu_col)
-    support = rfu_state_support(
+    support = _state_support(
         adata,
+        selected_states=states,
         donor_col=donor_col,
         cell_col=cell_col,
         state_col=state_col,
@@ -212,7 +211,7 @@ def rfu_state_comparison(
     )
     ref = support.summary.reference_id.iloc[0]
     d = support.by_donor
-    observed = d[d.state.isin(states) & d.state_cells.gt(0)]
+    observed = d[d.state_cells.gt(0)]
     shared = (
         observed.groupby(["rfu", "donor"], observed=True)
         .size()
