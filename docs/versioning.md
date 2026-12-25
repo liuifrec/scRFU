@@ -1,9 +1,9 @@
 # Versioning and release policy
 
-The published software release is `v0.4.1`; current development is
-`0.5.0.dev0`, not a final `0.5.0` release. See
+The published GitHub release is `v0.4.1`. This checkout contains the
+unpublished `0.5.0rc1` release candidate. See
 [current status](current_status.md) and the
-[manual release procedure](release_notes_0.4.1.md). Runtime, CITATION.cff,
+[0.5 release checklist](release_review_0.5.md). Runtime, CITATION.cff,
 wheel and sdist metadata must agree. Historical tags remain unchanged. A source
 version change does not create a tag, package upload, hosted documentation,
 GitHub Release, archive or DOI.

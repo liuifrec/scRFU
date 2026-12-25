@@ -3,9 +3,39 @@ from __future__ import annotations
 import importlib
 import inspect
 import json
+import runpy
+import sys
 from pathlib import Path
 
 import pytest
+
+
+def test_generator_matches_current_registry_and_preserves_history(tmp_path, monkeypatch) -> None:
+    root = Path(__file__).resolve().parents[1]
+    generator = root / "examples/generate_public_api_snapshot.py"
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    historical = docs / "public_api_0.4.json"
+    historical.write_text("historical snapshot")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", [str(generator)])
+    runpy.run_path(str(generator), run_name="__main__")
+    assert historical.read_text() == "historical snapshot"
+
+    def by_key(path):
+        snapshot = json.loads(path.read_text())
+        entries = snapshot["entries"]
+        snapshot["entries"] = {(e["namespace"], e["name"]): e for e in entries}
+        assert len(snapshot["entries"]) == len(entries)
+        return snapshot
+
+    assert by_key(docs / "public_api_0.5.json") == by_key(root / "docs/public_api_0.5.json")
+
+    monkeypatch.setattr(sys, "argv", [str(generator), "--release-line", "0.4"])
+    with pytest.raises(SystemExit) as error:
+        runpy.run_path(str(generator), run_name="__main__")
+    assert error.value.code == 2
+    assert historical.read_text() == "historical snapshot"
 
 
 def test_stable_public_api_snapshot_has_no_removals() -> None:

@@ -23,7 +23,7 @@ python -c 'import scrfu; print(scrfu.__version__, scrfu.__file__)'
 
 On Windows use `.venv\Scripts\Activate.ps1`. For a reviewed local modification,
 install that checkout instead; its unpushed commit is not a public installation
-ref. `main` can change, and `0.5.0.dev0` alone is not a reproducibility pin.
+ref. `main` can change, so record the exact source revision alongside the package version.
 See [version-specific citation guidance](versioning.md). Matplotlib remains the
 only plotting-extra dependency; importing `scrfu` and preparing tables works
 without it. Scanpy, Scirpy, MuData, Dandelion, NetworkX and Logomaker are not

@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.5.0.dev0 — unreleased
+## 0.5.0rc1 — release candidate, unpublished
+
+- Limit paired state comparisons to the two requested states after checking
+  all observations. Keep the full reference, donor and identity denominators
+  and the existing limit on the full state grid.
+- Add a standalone PyPI description, SPDX license metadata and stricter
+  distribution checks. Runtime dependencies and public signatures are unchanged.
+- Align the 0.5 registry generator with documented experimental APIs and
+  preserve the historical 0.4 snapshot.
 
 - Demonstrate pooled and within-person CD8 state comparisons on synthetic
   data. Check the example in both core-only distribution installs.

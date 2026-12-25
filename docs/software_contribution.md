@@ -67,7 +67,7 @@ execution can provide a small end-to-end resource observation; record hardware,
 input size, mode, versions and measurement scope. No performance advantage is
 claimed, and no cohort-sized benchmark is required for this presentation pass.
 
-Published availability remains v0.4.1; this source is unreleased 0.5.0.dev0.
+The published GitHub release is v0.4.1. This source is the unpublished 0.5.0rc1 candidate.
 Record the exact installed commit and historical analysis versions separately.
 Use the [version-specific citation route](versioning.md). Public code, synthetic
 fixtures and an output-free reader notebook do not imply that restricted tables,

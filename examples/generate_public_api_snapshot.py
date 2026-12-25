@@ -10,6 +10,20 @@ from pathlib import Path
 
 EXPERIMENTAL_TL = {
     "compare_rfu_assignments",
+    "MultiscaleChangeResult",
+    "multiscale_repertoire_change",
+    "permute_fixed_groups",
+    "ReceptorRecurrenceResult",
+    "receptor_group_recurrence",
+    "RFUStateComparisonResult",
+    "RFUStateDynamicsBatch",
+    "RFUStateDynamicsResult",
+    "RFUStateDynamicsStream",
+    "RFUStateSupportResult",
+    "rfu_state_comparison",
+    "rfu_state_dynamics",
+    "rfu_state_dynamics_batches",
+    "rfu_state_support",
     "RegulatoryOverlapSummary",
     "RegulatoryOverlapPlot",
     "prepare_regulatory_overlap_plot",
@@ -64,6 +78,18 @@ EXPERIMENTAL_TL = {
     "validate_longitudinal_design",
 }
 COMPATIBILITY_TL = {"aggregate_rfu", "rfu_summary"}
+# These registry entries describe the returned object, while the signature
+# records the constructor's None annotation or the optional in-place return.
+TL_RESULT_TYPES = {
+    "EmbeddingPlotData": "EmbeddingPlotData",
+    "LongitudinalPresenceResult": "LongitudinalPresenceResult",
+    "MembershipResult": "MembershipResult",
+    "ReceptorPlotData": "ReceptorPlotData",
+    "ReceptorRecurrenceResult": "ReceptorRecurrenceResult",
+    "SpectratypeResult": "SpectratypeResult",
+    "VJUsageResult": "VJUsageResult",
+    "rfu_state_comparison": "RFUStateComparisonResult",
+}
 
 
 def _result_type(obj: object) -> str | None:
@@ -83,12 +109,13 @@ def _entry(namespace: str, name: str, stability: str) -> dict[str, object]:
         signature = str(inspect.signature(obj))
     except (TypeError, ValueError):
         signature = None
+    result_type = TL_RESULT_TYPES.get(name) if namespace == "scrfu.tl" else None
     return {
         "namespace": namespace,
         "name": name,
         "signature": signature,
         "stability": stability,
-        "result_type": _result_type(obj),
+        "result_type": result_type or _result_type(obj),
         "module": getattr(obj, "__module__", namespace),
         "has_docstring": bool(inspect.getdoc(obj)),
     }
@@ -96,9 +123,13 @@ def _entry(namespace: str, name: str, stability: str) -> dict[str, object]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=Path("docs/public_api_0.4.json"))
-    parser.add_argument("--release-line", default="0.4")
+    parser.add_argument("--output", type=Path, help="Defaults to docs/public_api_0.5.json for 0.5")
+    parser.add_argument("--release-line", default="0.5")
     args = parser.parse_args()
+    if args.output is None:
+        if args.release_line != "0.5":
+            parser.error("Supply --output for a different release line")
+        args.output = Path("docs/public_api_0.5.json")
     entries: list[dict[str, object]] = []
     for namespace in ("scrfu.pp", "scrfu.adapters", "scrfu.io", "scrfu.tl", "scrfu.pl"):
         module = importlib.import_module(namespace)
@@ -113,7 +144,9 @@ def main() -> None:
                 stability = "experimental"
             elif namespace == "scrfu.tl" and name in COMPATIBILITY_TL:
                 stability = "compatibility"
-            elif namespace == "scrfu.pl" and name.startswith("regulatory_"):
+            elif namespace == "scrfu.pl" and (
+                name.startswith("regulatory_") or name == "rfu_state_comparison"
+            ):
                 stability = "experimental"
             entries.append(_entry(namespace, name, stability))
     bcr = importlib.import_module("scrfu.bcr")
@@ -124,6 +157,7 @@ def main() -> None:
         experimental.extend(
             [
                 "scrfu.alfu",
+                "scrfu.alfu_isotype",
                 "scrfu.alfu_recurrence",
                 "scrfu.alfu_transfer",
                 "scrfu.trajectory",

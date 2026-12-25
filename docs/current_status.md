@@ -1,8 +1,8 @@
 # Current software status
 
 The published release is **v0.4.1**, with release source
-`955c9a2ef5f6b834d197546f94b44f09cba5472f`. Current development reports
-**0.5.0.dev0 (unreleased)** and includes the additive V(D)J plotting APIs from
+`955c9a2ef5f6b834d197546f94b44f09cba5472f`. This checkout reports
+**0.5.0rc1 (unpublished release candidate)** and includes the additive V(D)J plotting APIs from
 PR #5 and the merged reference/UMAP corrections from PRs #6–7. Development also includes
 bounded legacy-plot composition controls, a public-data reader notebook and
 saved-summary figure recipes; these are still unreleased development work.
@@ -24,8 +24,7 @@ Use the same source revision for the scripts and installed package.
 
 For a stable-release citation, use
 [v0.4.1/CITATION.cff](https://github.com/liuifrec/scRFU/blob/v0.4.1/CITATION.cff).
-For development, record the actual installed version and source commit, not just
-the shared `0.5.0.dev0` string. See [versioning](versioning.md).
+For a candidate, record the installed version and exact source commit. See [versioning](versioning.md).
 
 Start with the [synthetic quickstart](tutorial.md), [first real RFU run](first_real_rfu.md),
 [configuration](configuration.md), [single-cell guide](scverse_tutorial.md),

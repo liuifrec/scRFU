@@ -12,7 +12,7 @@ in AnnData or MuData, or trace supplied RFU-QTL associations to molecular target
 
 ### Try the single-cell workflow
 
-From this development checkout, in a fresh Python environment, run
+From this source checkout, in a fresh Python environment, run
 
 ```bash
 python -m pip install .
@@ -41,7 +41,7 @@ explains the denominators. The example uses invented data and needs no RFU model
 Check RFU reference compatibility before linking study results to cells.
 The same RFU number can mean different things in different references.
 
-### Experimental analyses in this development checkout
+### Experimental analyses in this checkout
 
 - [Measure single-cell support for an RFU state](docs/state_support.md) by counting cells, distinct receptor identities and contributing donors. Check whether a single repeated receptor drives the state fraction.
 - [Compare two cell states](docs/state_comparison.md) inside each RFU. Compare the
@@ -60,10 +60,13 @@ The same RFU number can mean different things in different references.
 
 ## Installation
 
-The published software version is **0.4.1**; this checkout is
-**0.5.0.dev0 (unreleased)**. The five V(D)J plotting APIs below are development
-features and are not present in v0.4.1. With Python 3.10+ and Git installed,
-install the published release in a separate environment:
+This checkout contains **0.5.0rc1**, an unpublished release candidate.
+Use Python 3.10+ and install the candidate from its source root with
+`python -m pip install .` or from the reviewed wheel. See the
+[release checklist](docs/release_review_0.5.md) for installation checks.
+
+The latest published GitHub release, **v0.4.1**, predates the V(D)J plotting
+and paired state APIs. To try that release in a separate environment, run
 
 ```bash
 python -m venv /tmp/scrfu-env

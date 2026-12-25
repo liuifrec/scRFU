@@ -1,7 +1,7 @@
 # Proposed v0.5.0 publication release review
 
-This is a checklist for author review, not a release announcement. The installed
-development version remains **0.5.0.dev0**; **v0.4.1** is the published release.
+This checklist covers the unpublished **0.5.0rc1** candidate for **0.5.0**.
+The latest published GitHub release remains **v0.4.1**.
 An additive 0.5.0 is appropriate for the new plotting/preparation interfaces and
 documented missing-value corrections, subject to the checks and approvals below.
 No final release date, package-registry endpoint, software DOI or hosted
@@ -98,3 +98,54 @@ must remain explicit in release/install documentation.
   and inspect the final wheel/sdist/docs contents. Keep v0.4.1 tags/assets immutable.
 - Approve each publication action separately. No package publication, DOI/archive
   deposit or documentation deployment is part of this review.
+
+## Build and verify the candidate for PyPI
+
+Start with a clean checkout of the reviewed revision and a fresh virtual
+environment. Use a new checkout if `dist/` already contains artifacts.
+Run these commands from the repository root.
+
+```bash
+python -m pip install -U pip build "twine>=6.1"
+python -m build
+python -m twine check --strict dist/*
+python tools/check_distributions.py
+python -m pip install ".[all,parquet,test,docs]" openpyxl scikit-learn
+python -m pip check
+python tools/run_installed_tests.py --python-only
+ruff check src tests examples tools docs/conf.py
+ruff format --check src tests examples tools docs/conf.py
+sphinx-build -E -W --keep-going -b html docs docs/_build/html
+git rev-parse HEAD
+python -m pip hash dist/*
+```
+
+The distribution check verifies both archives against the citation version,
+MIT license file and standalone PyPI description. It installs each artifact
+in a fresh environment, then exercises the installed CLI, synthetic tutorial,
+core functions and optional plotting and Parquet examples. Review the rendered
+description, the two archive member lists and the file hashes. Keep the build
+record outside the source distribution.
+
+With the separately supplied R environment, follow the
+[engineering parity procedure](first_real_rfu.md) and run
+`python tools/run_installed_tests.py` with the applicable external checkouts.
+Record which integration cases actually ran. Check CI on the exact candidate,
+including the Python and OS matrices.
+
+## Publication decisions
+
+1. Confirm who controls the project name `scrfu` on PyPI and the intended
+   publishing account or trusted publisher. An absent project page does
+   not establish ownership. Keep credentials outside the repository.
+2. Choose whether to publish a prerelease or prepare a final version.
+   For a final build, update the version source, citation, changelog, tests
+   and current guides together. Rebuild and repeat the checks above on the
+   approved source. Renaming release candidate files cannot create a final build.
+3. After separate approval for tagging and distribution, use the exact verified
+   commit and the two reviewed artifacts. Preserve previous tags and releases.
+   This repository does not upload packages during CI.
+4. After publication, compare both registry SHA-256 values with the recorded
+   hashes. Install the exact version from PyPI in a clean environment outside
+   the checkout, run `scrfu --version`, `scrfu doctor` and the synthetic tutorial,
+   and verify the project links before advertising a registry install command.

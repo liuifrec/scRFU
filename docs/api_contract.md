@@ -1,7 +1,7 @@
 # API Contract
 
 This document describes the current public compatibility surface, including
-unreleased `0.5.0.dev0` development additions. The published release remains
+the unpublished `0.5.0rc1` additions. The published release remains
 v0.4.1; its API snapshot and historical records retain their version-specific
 meaning. Stable interfaces preserve documented signatures and behavior except
 for explicitly documented correctness fixes; experimental interfaces remain

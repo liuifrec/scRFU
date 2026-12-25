@@ -396,3 +396,44 @@ def test_missing_empty_and_duplicate_cell_records(cells):
     bad.loc["id0", "donor"] = None
     with pytest.raises(ValueError, match="Missing donor"):
         run(bad)
+
+
+def test_two_state_expansion_keeps_full_denominators(cells, monkeypatch):
+    import scrfu.state_support as support
+
+    cells["state"] = pd.Categorical(
+        cells.state, categories=["other", "memory", "unused", "naive"], ordered=True
+    )
+    full = tl.rfu_state_support(cells, cell_col=None)
+    expanded = []
+    compose = support._composition
+
+    def observe(*args, **kwargs):
+        frame = compose(*args, **kwargs)
+        expanded.append(len(frame))
+        return frame
+
+    monkeypatch.setattr(support, "_composition", observe)
+    compared = run(cells, max_rows=30).pairs.set_index("rfu")
+    # 7 donor-RFU pairs and 3 RFUs, each expanded for only the two requested states.
+    assert sorted(expanded) == [6, 14]
+    for prefix, label in zip(("first", "second"), STATES, strict=True):
+        expected = full.summary.loc[full.summary.state == label].set_index("rfu")
+        for column in expected.columns.drop("state"):
+            name = (
+                column
+                if column.startswith("total_") or column == "reference_id"
+                else f"{prefix}_{column}"
+            )
+            pd.testing.assert_series_equal(
+                compared[name], expected[column].rename(name), check_exact=True
+            )
+    with pytest.raises(ValueError, match="Expected 30 rows"):
+        run(cells, max_rows=20)
+
+
+@pytest.mark.parametrize("labels, missing", [(("x", "y"), "x"), (("naive", "unused"), "unused")])
+def test_unobserved_comparison_labels(cells, labels, missing):
+    cells["state"] = pd.Categorical(cells.state, categories=[*STATES, "other", "unused"])
+    with pytest.raises(ValueError, match=f"No observations for state '{missing}'"):
+        tl.rfu_state_comparison(cells, states=labels, inplace=False)
