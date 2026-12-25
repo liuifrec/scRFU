@@ -1817,6 +1817,33 @@
       "result_type": "Axes",
       "signature": "(adata: 'Any', *, key: 'str' = 'scrfu_state_comparison', match: 'str' = 'eligible', metric: 'str' = 'top_share', labels: 'tuple[str, str] | None' = None, ax: 'Axes | None' = None, show: 'bool' = False) -> 'Axes'",
       "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.multiscale",
+      "name": "MultiscaleChangeResult",
+      "namespace": "scrfu.tl",
+      "result_type": "None",
+      "signature": "(summary: 'dict[str, Any]', clone_changes: 'pd.DataFrame', group_changes: 'pd.DataFrame') -> None",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.multiscale",
+      "name": "multiscale_repertoire_change",
+      "namespace": "scrfu.tl",
+      "result_type": "MultiscaleChangeResult",
+      "signature": "(before: 'pd.Series', after: 'pd.Series', grouping: 'pd.Series', *, unmapped: \"Literal['error', 'condition']\" = 'error') -> 'MultiscaleChangeResult'",
+      "stability": "experimental"
+    },
+    {
+      "has_docstring": true,
+      "module": "scrfu.multiscale",
+      "name": "permute_fixed_groups",
+      "namespace": "scrfu.tl",
+      "result_type": "pd.Series",
+      "signature": "(grouping: 'pd.Series', *, strata: 'pd.DataFrame | None' = None, random_state: 'int' = 0) -> 'pd.Series'",
+      "stability": "experimental"
     }
   ],
   "release_line": "0.5",
