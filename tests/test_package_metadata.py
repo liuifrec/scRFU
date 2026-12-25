@@ -42,7 +42,7 @@ def test_runtime_version_matches_declared_version_source() -> None:
     version_source = (ROOT / "src" / "scrfu" / "_version.py").read_text()
     match = re.search(r'^__version__\s*=\s*["\']([^"\']+)', version_source, re.MULTILINE)
     assert match is not None
-    assert match.group(1) == "0.5.0.dev0"
+    assert match.group(1) == "0.5.0rc1"
     assert scrfu.__version__ == match.group(1)
     assert version("scrfu") == scrfu.__version__
     assert f"## {scrfu.__version__}" in (ROOT / "CHANGELOG.md").read_text()
@@ -54,6 +54,7 @@ def test_sdist_scope_excludes_scientific_and_local_evidence() -> None:
     for prefix in ("/manuscript", "/notebooks", "/.scrfu", "/results"):
         assert not any(path.startswith(prefix) for path in included)
     for required in (
+        "/PYPI.md",
         "/src",
         "/r",
         "/tests",
@@ -64,3 +65,15 @@ def test_sdist_scope_excludes_scientific_and_local_evidence() -> None:
         "/CITATION.cff",
     ):
         assert required in included
+
+
+def test_pypi_description_is_portable() -> None:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    assert project["readme"] == "PYPI.md"
+    assert project["license"] == "MIT"
+    assert project["license-files"] == ["LICENSE"]
+    description = (ROOT / project["readme"]).read_text(encoding="utf-8")
+    links = re.findall(r"\]\(([^)]+)\)", description)
+    assert links and all(url.startswith("https://") for url in links)
+    assert "python -m scrfu.tutorial" in description
+    assert "upstream license" in description

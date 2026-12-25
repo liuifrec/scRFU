@@ -11,11 +11,32 @@ import sys
 import tarfile
 import tempfile
 import zipfile
+from email import policy
+from email.parser import BytesParser
 from pathlib import Path
+
+
+def _check_metadata(payload: bytes, root: Path, version: str) -> None:
+    metadata = BytesParser(policy=policy.default).parsebytes(payload)
+    assert metadata["Name"] == "scrfu"
+    assert metadata["Version"] == version
+    assert metadata["License-Expression"] == "MIT"
+    assert metadata.get_all("License-File") == ["LICENSE"]
+    assert metadata["Description-Content-Type"].startswith("text/markdown")
+    description = metadata.get_payload(decode=True).decode("utf-8")
+    assert (
+        description.strip().splitlines()
+        == (root / "PYPI.md").read_text(encoding="utf-8").strip().splitlines()
+    )
 
 
 def main():
     root = Path(__file__).resolve().parents[1]
+    version = next(
+        line.split(maxsplit=1)[1]
+        for line in (root / "CITATION.cff").read_text(encoding="utf-8").splitlines()
+        if line.startswith("version: ")
+    )
     env = dict(os.environ)
     env.pop("PYTHONPATH", None)
     for pattern in ["*.whl", "*.tar.gz"]:
@@ -26,11 +47,22 @@ def main():
         if artifact.suffix == ".whl":
             with zipfile.ZipFile(artifact) as archive:
                 members = archive.namelist()
+                info = f"scrfu-{version}.dist-info"
+                _check_metadata(archive.read(f"{info}/METADATA"), root, version)
+                assert archive.read(f"{info}/licenses/LICENSE") == (root / "LICENSE").read_bytes()
             assert "scrfu/resources/run_rfu_repo.R" in members
             assert "scrfu/data/tutorial_receptors.tsv" in members
         else:
             with tarfile.open(artifact) as archive:
                 members = [name.partition("/")[2] for name in archive.getnames()]
+                _check_metadata(
+                    archive.extractfile(f"scrfu-{version}/PKG-INFO").read(), root, version
+                )
+                for filename in ("PYPI.md", "LICENSE"):
+                    assert (
+                        archive.extractfile(f"scrfu-{version}/{filename}").read()
+                        == (root / filename).read_bytes()
+                    )
                 for relative in [
                     "examples/public_scverse.ipynb",
                     "examples/application_gallery.ipynb",
@@ -51,7 +83,7 @@ def main():
         forbidden = ("manuscript/", "notebooks/", ".scrfu/", "results/")
         assert not any(
             name.startswith(forbidden)
-            or name.endswith((".Rdata", ".h5ad", ".h5mu"))
+            or name.lower().endswith((".rdata", ".rds", ".h5ad", ".h5mu"))
             or (
                 name.endswith(".ipynb")
                 and name

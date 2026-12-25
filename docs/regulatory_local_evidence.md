@@ -4,9 +4,8 @@ Start with [Do both QTL layers match the same variant?](regulatory_figure_guide.
 to explore one invented dataset through a network, a counting-unit comparison
 and aligned locus tracks.
 
-These are **experimental 0.5.0.dev0 development APIs**, not features of the
-published v0.4.1 release. Install the reviewed checkout containing this code
-non-editably before running its source examples:
+These **experimental 0.5.0rc1 APIs** require a newer checkout than v0.4.1.
+Install the reviewed checkout non-editably before running its source examples.
 
 ```bash
 python -m pip install '.[plotting]'

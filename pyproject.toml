@@ -1,14 +1,15 @@
 [build-system]
-requires = ["hatchling>=1.25.0"]
+requires = ["hatchling>=1.27.0"]
 build-backend = "hatchling.build"
 
 [project]
 name = "scrfu"
 dynamic = ["version"]
 description = "Transferable frozen-reference receptor-state analysis for adaptive immune repertoires."
-readme = "README.md"
+readme = "PYPI.md"
 requires-python = ">=3.10"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
   { name = "Yu-Chen Liu", email = "liu_y@rerf.or.jp" }
 ]
@@ -16,7 +17,6 @@ keywords = ["immune repertoire", "TCR", "single-cell", "longitudinal", "AnnData"
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Science/Research",
-  "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.10",
@@ -70,7 +70,7 @@ dev = [
   "mypy>=1.8",
   "types-requests",
   "tomli>=2.0; python_version < '3.11'",
-  "twine>=5.1",
+  "twine>=6.1",
 ]
 
 [tool.coverage.run]
@@ -100,7 +100,7 @@ path = "src/scrfu/_version.py"
 packages = ["src/scrfu"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/.github", "/src", "/r", "/tests", "/examples", "/tools", "/docs", "/benchmarks", "/data/schema.md", "/pyproject.toml", "/README.md", "/LICENSE", "/CITATION.cff", "/CHANGELOG.md", "/CONTRIBUTING.md"]
+include = ["/.github", "/src", "/r", "/tests", "/examples", "/tools", "/docs", "/benchmarks", "/data/schema.md", "/pyproject.toml", "/README.md", "/PYPI.md", "/LICENSE", "/CITATION.cff", "/CHANGELOG.md", "/CONTRIBUTING.md"]
 exclude = ["/docs/_build", "**/__pycache__", "**/*.pyc"]
 
 [tool.ruff]

@@ -37,7 +37,14 @@ def main() -> None:
                 outside / name,
                 ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "_build"),
             )
-        for name in ["pyproject.toml", "README.md", "CITATION.cff", "CHANGELOG.md", "LICENSE"]:
+        for name in [
+            "pyproject.toml",
+            "README.md",
+            "PYPI.md",
+            "CITATION.cff",
+            "CHANGELOG.md",
+            "LICENSE",
+        ]:
             shutil.copy2(root / name, outside / name)
         # Metadata integrity and the explicit source-checkout R launcher need
         # these two files, not an importable copy of the Python package.

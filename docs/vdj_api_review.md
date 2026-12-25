@@ -61,5 +61,5 @@ distance definition. No mandatory Scirpy, Scanpy, Dandelion, NetworkX or Logomak
 dependency is added. The alluvial is descriptive identity presence, not cell
 tracking, causal treatment response or proof of clonal persistence.
 
-An additive **0.5.0** release is appropriate after API review. The checkout uses
-**0.5.0.dev0** until that decision; published release tags and assets are immutable.
+An additive **0.5.0** release is appropriate after API review. The current
+**0.5.0rc1** candidate is unpublished. Historical release tags and assets are immutable.
